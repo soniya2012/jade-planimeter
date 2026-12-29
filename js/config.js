@@ -2,7 +2,8 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 16 — Level 5 Narrow Spotlight & 3 Targets (150s)",
+  PHASE_LABEL: "Phase 17 — Level Select, Unlock Order & Best Score",
+  STORAGE_KEY: "jade_planimeter_progress",
   WIDTH: 960,
   HEIGHT: 600,
   DT_CAP: 0.033,

@@ -11,6 +11,8 @@ class Game {
     this.currentLevelIndex = 0;
     this.targetStage = 0;
     this.score = 0;
+    this.levelScore = 0;
+    this.progress = this.loadProgress();
     this.attempts = CONFIG.MAX_ATTEMPTS;
     this.timeLeft = CONFIG.LEVEL_TIME;
     this.counterweights = [];
@@ -25,6 +27,56 @@ class Game {
     this.lightCtx = this.lightCanvas.getContext("2d");
     this.trace = new Entities.PlanimeterTrace();
     this.loadLevel(this.currentLevelIndex);
+  }
+
+  loadProgress() {
+    const fallback = {
+      unlockedLevel: 1,
+      bestScores: LEVELS.map(() => 0)
+    };
+    try {
+      const raw = window.localStorage.getItem(CONFIG.STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      const unlocked =
+        typeof parsed.unlockedLevel === "number"
+          ? Math.max(1, Math.min(LEVELS.length, Math.floor(parsed.unlockedLevel)))
+          : 1;
+      const scores = LEVELS.map((_, i) => {
+        const val = Array.isArray(parsed.bestScores) ? parsed.bestScores[i] : 0;
+        return typeof val === "number" && Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+      });
+      return { unlockedLevel: unlocked, bestScores: scores };
+    } catch (_err) {
+      return fallback;
+    }
+  }
+
+  saveProgress() {
+    try {
+      window.localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(this.progress));
+    } catch (_err) {
+      // Ignore storage errors silently to keep console clean
+    }
+  }
+
+  getLevelButtonRects() {
+    const btnW = 112;
+    const btnH = 54;
+    const gap = 14;
+    const totalW = LEVELS.length * btnW + (LEVELS.length - 1) * gap;
+    const startX = (CONFIG.WIDTH - totalW) / 2;
+    const y = CONFIG.HEIGHT - 118;
+    return LEVELS.map((lvl, idx) => ({
+      index: idx,
+      id: lvl.id,
+      x: startX + idx * (btnW + gap),
+      y,
+      w: btnW,
+      h: btnH,
+      unlocked: idx < this.progress.unlockedLevel,
+      best: this.progress.bestScores[idx] || 0
+    }));
   }
 
   getActiveLevelData(level) {
@@ -69,6 +121,34 @@ class Game {
     const S = CONFIG.STATES;
     this.lastDt = dt;
 
+    // MENU level select via mouse click, Left/Right arrows, or 1-5 keys (Phase 17)
+    if (this.state === S.MENU) {
+      const rects = this.getLevelButtonRects();
+      if (this.input.wasPressed("ArrowLeft")) {
+        const prev = Math.max(0, this.currentLevelIndex - 1);
+        this.currentLevelIndex = prev;
+      } else if (this.input.wasPressed("ArrowRight")) {
+        const maxIdx = Math.max(0, this.progress.unlockedLevel - 1);
+        this.currentLevelIndex = Math.min(maxIdx, this.currentLevelIndex + 1);
+      }
+      for (let i = 0; i < LEVELS.length; i++) {
+        if (this.input.wasPressed(`Digit${i + 1}`) && i < this.progress.unlockedLevel) {
+          this.currentLevelIndex = i;
+        }
+      }
+      if (this.input.pointer.justDown) {
+        const px = this.input.pointer.x;
+        const py = this.input.pointer.y;
+        for (let i = 0; i < rects.length; i++) {
+          const r = rects[i];
+          if (r.unlocked && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) {
+            this.currentLevelIndex = r.index;
+            break;
+          }
+        }
+      }
+    }
+
     // Handle state transitions
     if (this.input.wasPressed("Enter")) {
       if (this.state === S.MENU || this.state === S.WIN || this.state === S.LOSE) {
@@ -76,8 +156,10 @@ class Game {
         if (this.state === S.MENU || this.state === S.LOSE) {
           this.score = 0;
         }
+        this.levelScore = 0;
         if (this.state === S.WIN) {
-          this.currentLevelIndex = (this.currentLevelIndex + 1) % LEVELS.length;
+          const maxIdx = Math.max(0, this.progress.unlockedLevel - 1);
+          this.currentLevelIndex = Math.min(maxIdx, this.currentLevelIndex + 1);
         }
         this.attempts = CONFIG.MAX_ATTEMPTS;
         this.loadLevel(this.currentLevelIndex);
@@ -91,6 +173,7 @@ class Game {
           const totalStages = Array.isArray(rawLevel.targetAreas) ? rawLevel.targetAreas.length : 1;
           if (this.targetStage < totalStages - 1) {
             this.score += 100;
+            this.levelScore += 100;
             this.targetStage += 1;
             const nextTarget = rawLevel.targetAreas[this.targetStage];
             this.trace.reset();
@@ -98,7 +181,17 @@ class Game {
             this.feedbackTimer = 3.5;
             this.lastAction = `Next target: ${nextTarget}`;
           } else {
-            this.score += Math.round(100 + this.timeLeft * 5 + this.attempts * 50);
+            const finishBonus = Math.round(100 + this.timeLeft * 5 + this.attempts * 50);
+            this.score += finishBonus;
+            this.levelScore += finishBonus;
+            const prevBest = this.progress.bestScores[this.currentLevelIndex] || 0;
+            if (this.levelScore > prevBest) {
+              this.progress.bestScores[this.currentLevelIndex] = this.levelScore;
+            }
+            if (this.currentLevelIndex + 2 > this.progress.unlockedLevel) {
+              this.progress.unlockedLevel = Math.min(LEVELS.length, this.currentLevelIndex + 2);
+            }
+            this.saveProgress();
             this.feedback = "";
             this.feedbackTimer = 0;
             this.lastAction = "WIN!";
@@ -349,16 +442,48 @@ class Game {
     ctx.globalAlpha = pulse;
     ctx.font = "600 18px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = c.jadeLight;
-    ctx.fillText("Press ENTER to Start", cx, h / 2 + 128);
+    ctx.fillText(`Press ENTER to Start Level ${this.currentLevelIndex + 1}`, cx, h / 2 + 128);
     ctx.globalAlpha = 1;
+
+    // Level select buttons with unlock order & best score (Phase 17)
+    const rects = this.getLevelButtonRects();
+    rects.forEach((r) => {
+      const selected = r.index === this.currentLevelIndex;
+      ctx.save();
+      ctx.fillStyle = r.unlocked
+        ? (selected ? "rgba(57, 181, 141, 0.28)" : "rgba(18, 40, 34, 0.85)")
+        : "rgba(12, 22, 19, 0.65)";
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+
+      ctx.strokeStyle = selected
+        ? c.goldAccent
+        : (r.unlocked ? c.jadeMid : "rgba(140, 188, 174, 0.22)");
+      ctx.lineWidth = selected ? 2.2 : 1.2;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.fillStyle = r.unlocked ? c.textPrimary : "rgba(140, 188, 174, 0.45)";
+      ctx.fillText(`Level ${r.id}${r.unlocked ? "" : " 🔒"}`, r.x + r.w / 2, r.y + 20);
+
+      ctx.font = "400 11px Consolas, 'Courier New', monospace";
+      ctx.fillStyle = r.unlocked ? c.goldAccent : "rgba(140, 188, 174, 0.35)";
+      ctx.fillText(
+        r.unlocked ? `Best: ${r.best}` : "Locked",
+        r.x + r.w / 2,
+        r.y + 39
+      );
+      ctx.restore();
+    });
 
     // Footer metadata
     ctx.font = "400 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.72)";
     ctx.fillText(
-      `STATUS: ${this.state}  •  DT Cap: ${CONFIG.DT_CAP}s  •  ${LEVELS.length} Levels Planned`,
+      `Unlocked: ${this.progress.unlockedLevel}/${LEVELS.length}  •  Click / ← → / 1–5 to Select  •  ENTER: Start`,
       cx,
-      h - 42
+      h - 38
     );
   }
 
