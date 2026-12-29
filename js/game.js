@@ -9,6 +9,7 @@ class Game {
     this.playTime = 0;
     this.lastDt = 0;
     this.currentLevelIndex = 0;
+    this.lastAction = "None";
   }
 
   setState(nextState) {
@@ -35,6 +36,29 @@ class Game {
         this.setState(S.PAUSED);
       } else if (this.state === S.PAUSED) {
         this.setState(S.PLAYER);
+      }
+    }
+
+    if (this.input.wasPressed("KeyR")) {
+      if (
+        this.state === S.PLAYER ||
+        this.state === S.PAUSED ||
+        this.state === S.WIN ||
+        this.state === S.LOSE
+      ) {
+        this.playTime = 0;
+        this.lastAction = "Reset (R)";
+        this.setState(S.PLAYER);
+      }
+    }
+
+    if (this.state === S.PLAYER) {
+      if (this.input.wasPressed("Backspace")) {
+        this.lastAction = "Backspace";
+      } else if (this.input.pointer.rightJustPressed) {
+        this.lastAction = "Right-Click";
+      } else if (this.input.pointer.dragging) {
+        this.lastAction = `Drag (${Math.round(this.input.pointer.dragDX)}, ${Math.round(this.input.pointer.dragDY)})`;
       }
     }
 
@@ -288,16 +312,40 @@ class Game {
     ctx.textAlign = "center";
     ctx.font = "600 24px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = c.textPrimary;
-    ctx.fillText("PLAYER STATE ACTIVE", cx, cy - 12);
+    ctx.fillText("PLAYER STATE ACTIVE", cx, cy - 54);
 
     ctx.font = "400 15px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = c.textMuted;
-    ctx.fillText(CONFIG.PHASE_LABEL, cx, cy + 20);
+    ctx.fillText(CONFIG.PHASE_LABEL, cx, cy - 26);
+
+    // Live input readout (Phase 3 verification)
+    const p = this.input.pointer;
+    const arrows = this.input.getArrows();
+    const activeArrows = [
+      arrows.up ? "↑" : "",
+      arrows.down ? "↓" : "",
+      arrows.left ? "←" : "",
+      arrows.right ? "→" : ""
+    ].filter(Boolean).join(" ") || "none";
+
+    ctx.font = "400 14px Consolas, 'Courier New', monospace";
+    ctx.fillStyle = c.jadeLight;
+    ctx.fillText(
+      `Pointer: (${Math.round(p.x)}, ${Math.round(p.y)})  |  Drag: ${p.dragging ? "YES" : "NO"}  |  Right: ${p.rightDown ? "DOWN" : "UP"}`,
+      cx,
+      cy + 18
+    );
+    ctx.fillStyle = c.goldAccent;
+    ctx.fillText(
+      `Arrows: ${activeArrows}  |  Last Action: ${this.lastAction}`,
+      cx,
+      cy + 46
+    );
 
     // Footer hint
     ctx.font = "400 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.78)";
-    ctx.fillText("Press P to Pause / Resume", cx, h - 42);
+    ctx.fillText("Arrows / Drag / Right-Click / Backspace  •  P: Pause  •  R: Reset", cx, h - 42);
   }
 
   renderOverlay(heading, subtext, headingColor) {

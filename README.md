@@ -3,11 +3,11 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 2: Delta-Time Loop & Game States**
-  - Fixed delta-time cap of `0.033s` in `js/main.js` (`CONFIG.DT_CAP`)
-  - States: `MENU`, `PLAYER`, `PAUSED`, `WIN`, `LOSE` (`CONFIG.STATES`)
-  - Controls: `ENTER` starts from `MENU` (or restarts from `WIN` / `LOSE`); `P` toggles `PLAYER` ↔ `PAUSED`
-  - Preserves the Phase 1 `960x600` jade drafting-grid title screen in `MENU`
+- **Phase 3: Input Handling**
+  - Mouse drag tracking (left button), right-click tracking (context menu disabled on canvas)
+  - Keyboard tracking for Arrow keys, `Enter`, `Backspace`, `P` (pause/resume), and `R` (reset)
+  - Automatic full input reset on window `blur`
+  - Preserves Phase 1 title screen and Phase 2 `0.033s` delta-time loop & states (`MENU`, `PLAYER`, `PAUSED`, `WIN`, `LOSE`)
 
 ## Project Structure
 ```
