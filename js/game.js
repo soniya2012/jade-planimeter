@@ -14,6 +14,12 @@ class Game {
     this.lastAction = "None";
     this.feedback = "";
     this.feedbackTimer = 0;
+    this.spotlightEnabled = true;
+    this.spotlightAngle = 0;
+    this.lightCanvas = document.createElement("canvas");
+    this.lightCanvas.width = CONFIG.WIDTH;
+    this.lightCanvas.height = CONFIG.HEIGHT;
+    this.lightCtx = this.lightCanvas.getContext("2d");
     this.trace = new Entities.PlanimeterTrace();
     this.loadLevel(this.currentLevelIndex);
   }
@@ -88,6 +94,11 @@ class Game {
     }
 
     if (this.state === S.PLAYER) {
+      if (this.input.wasPressed("KeyL")) {
+        this.spotlightEnabled = !this.spotlightEnabled;
+        this.lastAction = `Spotlight ${this.spotlightEnabled ? "ON" : "OFF"}`;
+      }
+      this.spotlightAngle += dt * 0.65;
       this.updateTracing();
       this.updateCounterweights(dt);
     }
@@ -364,6 +375,12 @@ class Game {
       this.counterweights[i].draw(ctx);
     }
 
+    // Draw toggleable rotating spotlight cone over the grid only (Phase 9)
+    // Drawn before HUD text & feedback so HUD stays fully visible
+    if (this.spotlightEnabled) {
+      this.drawSpotlightCone();
+    }
+
     // Validation feedback banner when Enter fails win check (Phase 7)
     if (this.feedback) {
       ctx.save();
@@ -406,10 +423,78 @@ class Game {
     ctx.font = "400 12px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.78)";
     ctx.fillText(
-      `Nodes: ${this.trace.path.length}${this.trace.closed ? " (Closed)" : ""}  •  ENTER: Check Win  •  Drag/Arrows: Trace  •  Backspace/R-Click: Undo  •  P: Pause  •  R: Reset`,
+      `Nodes: ${this.trace.path.length}${this.trace.closed ? " (Closed)" : ""}  •  ENTER: Check Win  •  Drag/Arrows: Trace  •  Backspace/R-Click: Undo  •  L: Spotlight  •  P: Pause  •  R: Reset`,
       w / 2,
       h - 28
     );
+  }
+
+  drawSpotlightCone() {
+    const g = CONFIG.GRID;
+    const gridW = g.COLS * g.CELL_SIZE;
+    const gridH = g.ROWS * g.CELL_SIZE;
+    const cx = g.OFFSET_X + gridW / 2;
+    const cy = g.OFFSET_Y + gridH / 2;
+    const radius = Math.hypot(gridW, gridH) * 0.65;
+    const halfSpread = 0.42;
+
+    const lctx = this.lightCtx;
+    lctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+
+    // Darken only the grid region so the top HUD and bottom footer remain bright
+    lctx.globalCompositeOperation = "source-over";
+    lctx.fillStyle = "rgba(4, 10, 9, 0.72)";
+    lctx.fillRect(g.OFFSET_X, g.OFFSET_Y, gridW, gridH);
+
+    // Punch out the rotating spotlight cone inside the grid
+    lctx.globalCompositeOperation = "destination-out";
+    lctx.beginPath();
+    lctx.moveTo(cx, cy);
+    lctx.arc(
+      cx,
+      cy,
+      radius,
+      this.spotlightAngle - halfSpread,
+      this.spotlightAngle + halfSpread
+    );
+    lctx.closePath();
+    lctx.fill();
+
+    // Soft center glow around pivot
+    const glow = lctx.createRadialGradient(cx, cy, 8, cx, cy, 88);
+    glow.addColorStop(0, "rgba(0, 0, 0, 1)");
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    lctx.fillStyle = glow;
+    lctx.beginPath();
+    lctx.arc(cx, cy, 88, 0, Math.PI * 2);
+    lctx.fill();
+
+    lctx.globalCompositeOperation = "source-over";
+
+    // Composite onto main canvas clipped strictly to the grid area
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(g.OFFSET_X, g.OFFSET_Y, gridW, gridH);
+    ctx.clip();
+    ctx.drawImage(this.lightCanvas, 0, 0);
+
+    // Subtle jade rim lines along cone edges
+    ctx.strokeStyle = "rgba(155, 232, 205, 0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(
+      cx + Math.cos(this.spotlightAngle - halfSpread) * radius,
+      cy + Math.sin(this.spotlightAngle - halfSpread) * radius
+    );
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(
+      cx + Math.cos(this.spotlightAngle + halfSpread) * radius,
+      cy + Math.sin(this.spotlightAngle + halfSpread) * radius
+    );
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawRequiredNodes(level) {

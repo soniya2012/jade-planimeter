@@ -2,7 +2,7 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 8 — Stone Counterweights & 3 Attempts",
+  PHASE_LABEL: "Phase 9 — Rotating Spotlight Cone",
   WIDTH: 960,
   HEIGHT: 600,
   DT_CAP: 0.033,
