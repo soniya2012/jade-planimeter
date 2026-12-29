@@ -9,6 +9,7 @@ class Game {
     this.playTime = 0;
     this.lastDt = 0;
     this.currentLevelIndex = 0;
+    this.targetStage = 0;
     this.score = 0;
     this.attempts = CONFIG.MAX_ATTEMPTS;
     this.timeLeft = CONFIG.LEVEL_TIME;
@@ -26,11 +27,20 @@ class Game {
     this.loadLevel(this.currentLevelIndex);
   }
 
+  getActiveLevelData(level) {
+    if (Array.isArray(level.targetAreas) && level.targetAreas.length > 0) {
+      const idx = Math.min(this.targetStage, level.targetAreas.length - 1);
+      return Object.assign({}, level, { targetArea: level.targetAreas[idx] });
+    }
+    return level;
+  }
+
   loadLevel(index) {
     this.currentLevelIndex = Math.max(0, Math.min(index, LEVELS.length - 1));
     const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
+    this.targetStage = 0;
     this.trace.reset();
-    this.timeLeft = CONFIG.LEVEL_TIME;
+    this.timeLeft = typeof level.timeLimit === "number" ? level.timeLimit : CONFIG.LEVEL_TIME;
     this.spotlightEnabled = level.spotlightDefault !== false;
     this.spotlightAngle = 0;
     this.counterweights = Array.isArray(level.counterweights)
@@ -74,14 +84,26 @@ class Game {
         this.lastAction = "Start";
         this.setState(S.PLAYER);
       } else if (this.state === S.PLAYER) {
-        const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
+        const rawLevel = LEVELS[this.currentLevelIndex] || LEVELS[0];
+        const level = this.getActiveLevelData(rawLevel);
         const result = this.trace.validateWin(level);
         if (result.ok) {
-          this.score += Math.round(100 + this.timeLeft * 5 + this.attempts * 50);
-          this.feedback = "";
-          this.feedbackTimer = 0;
-          this.lastAction = "WIN!";
-          this.setState(S.WIN);
+          const totalStages = Array.isArray(rawLevel.targetAreas) ? rawLevel.targetAreas.length : 1;
+          if (this.targetStage < totalStages - 1) {
+            this.score += 100;
+            this.targetStage += 1;
+            const nextTarget = rawLevel.targetAreas[this.targetStage];
+            this.trace.reset();
+            this.feedback = `Target ${this.targetStage}/${totalStages} complete! Now trace ${nextTarget} cells.`;
+            this.feedbackTimer = 3.5;
+            this.lastAction = `Next target: ${nextTarget}`;
+          } else {
+            this.score += Math.round(100 + this.timeLeft * 5 + this.attempts * 50);
+            this.feedback = "";
+            this.feedbackTimer = 0;
+            this.lastAction = "WIN!";
+            this.setState(S.WIN);
+          }
         } else {
           this.feedback = result.reason;
           this.feedbackTimer = 4.0;
@@ -345,7 +367,10 @@ class Game {
     const w = CONFIG.WIDTH;
     const h = CONFIG.HEIGHT;
     const c = CONFIG.COLORS;
-    const level = LEVELS[this.currentLevelIndex] || { id: 1, name: "Level 1" };
+    const rawLevel = LEVELS[this.currentLevelIndex] || { id: 1, name: "Level 1", targetArea: 0 };
+    const level = this.getActiveLevelData(rawLevel);
+    const totalStages = Array.isArray(rawLevel.targetAreas) ? rawLevel.targetAreas.length : 1;
+    const targetSuffix = totalStages > 1 ? ` [${this.targetStage + 1}/${totalStages}]` : "";
 
     this.drawBackdrop();
 
@@ -365,10 +390,10 @@ class Game {
     ctx.fillText(`Score: ${this.score}`, 122, 44);
 
     ctx.fillStyle = c.textPrimary;
-    ctx.fillText(`Target: ${level.targetArea}`, 236, 44);
+    ctx.fillText(`Target: ${level.targetArea}${targetSuffix}`, 226, 44);
 
     ctx.fillStyle = this.trace.closed ? c.goldAccent : c.jadeLight;
-    ctx.fillText(`Area: ${areaText} (${loopLabel})`, 340, 44);
+    ctx.fillText(`Area: ${areaText} (${loopLabel})`, 362, 44);
 
     ctx.textAlign = "right";
     ctx.fillStyle = this.attempts <= 1 ? "#ff9e8a" : c.textPrimary;

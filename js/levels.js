@@ -24,19 +24,20 @@ const LEVELS = [
   {
     id: 2,
     name: "Jade Basin",
-    targetArea: 16,
+    targetArea: 12,
+    targetAreas: [12, 16],
+    timeLimit: 100,
     spotlightDefault: true,
-    hint: "Hint: Watch the patrolling stones and press L to toggle the spotlight.",
+    hint: "Hint: Complete Target 1 (12 cells), then Target 2 (16 cells) — watch the slow stone!",
     requiredNodes: [
       { col: 6, row: 3 },
       { col: 7, row: 4 },
       { col: 8, row: 5 }
     ],
     counterweights: [
-      { col: 3, row: 2.5, dirCol: 1, dirRow: 0, range: 1.5, speed: 1.5, radius: 14 },
-      { col: 12, row: 5.5, dirCol: 0, dirRow: 1, range: 2.0, speed: 1.5, radius: 14 }
+      { col: 3, row: 4.0, dirCol: 0, dirRow: 1, range: 2.0, speed: 0.75, radius: 14 }
     ],
-    // Valid closed rectangle: 4 x 4 = 16 cells, strictly encloses (6,3), (7,4), (8,5)
+    // Valid closed rectangle for final target: 4 x 4 = 16 cells, encloses (6,3), (7,4), (8,5)
     solution: [
       { col: 5, row: 2 },
       { col: 9, row: 2 },
