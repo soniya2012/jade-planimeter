@@ -31,11 +31,21 @@ class Game {
     const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
     this.trace.reset();
     this.timeLeft = CONFIG.LEVEL_TIME;
+    this.spotlightEnabled = true;
+    this.spotlightAngle = 0;
     this.counterweights = Array.isArray(level.counterweights)
       ? level.counterweights.map((def) => new Entities.StoneCounterweight(def))
       : [];
     this.feedback = "";
     this.feedbackTimer = 0;
+  }
+
+  resetCurrentLevel() {
+    this.playTime = 0;
+    this.attempts = CONFIG.MAX_ATTEMPTS;
+    this.loadLevel(this.currentLevelIndex);
+    this.lastAction = "Reset (R)";
+    this.setState(CONFIG.STATES.PLAYER);
   }
 
   setState(nextState) {
@@ -92,11 +102,7 @@ class Game {
         this.state === S.WIN ||
         this.state === S.LOSE
       ) {
-        this.playTime = 0;
-        this.attempts = CONFIG.MAX_ATTEMPTS;
-        this.loadLevel(this.currentLevelIndex);
-        this.lastAction = "Reset (R)";
-        this.setState(S.PLAYER);
+        this.resetCurrentLevel();
       }
     }
 
@@ -146,15 +152,15 @@ class Game {
         break;
       case S.PAUSED:
         this.renderPlayerScreen();
-        this.renderOverlay("PAUSED", "Press P to Resume", CONFIG.COLORS.goldAccent);
+        this.renderOverlay("PAUSED", "Press P to Resume  •  R to Reset Level", CONFIG.COLORS.goldAccent);
         break;
       case S.WIN:
         this.renderPlayerScreen();
-        this.renderOverlay("WIN", "Press ENTER to Play Again", CONFIG.COLORS.jadeLight);
+        this.renderOverlay("WIN", "Press ENTER to Play Again  •  R to Reset Level", CONFIG.COLORS.jadeLight);
         break;
       case S.LOSE:
         this.renderPlayerScreen();
-        this.renderOverlay("LOSE", "Press ENTER to Retry", "#e88b8b");
+        this.renderOverlay("LOSE", "Press ENTER to Retry  •  R to Reset Level", "#e88b8b");
         break;
       default:
         this.renderMenuScreen();
@@ -744,19 +750,49 @@ class Game {
     const w = CONFIG.WIDTH;
     const h = CONFIG.HEIGHT;
     const c = CONFIG.COLORS;
+    const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
+    const areaCells = this.trace.getAreaCells();
+    const areaText = areaCells.toFixed(areaCells % 1 === 0 ? 0 : 1);
 
     ctx.fillStyle = c.overlayBg;
     ctx.fillRect(0, 0, w, h);
 
+    // Framed overlay card
+    const cardW = 460;
+    const cardH = 220;
+    const cardX = (w - cardW) / 2;
+    const cardY = (h - cardH) / 2;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 26, 22, 0.94)";
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+    ctx.strokeStyle = headingColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cardX, cardY, cardW, cardH);
+
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    ctx.font = "700 48px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.font = "700 44px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = headingColor;
-    ctx.fillText(heading, w / 2, h / 2 - 18);
+    ctx.fillText(heading, w / 2, cardY + 56);
 
-    ctx.font = "400 18px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.font = "400 14px Consolas, 'Courier New', monospace";
+    ctx.fillStyle = c.textMuted;
+    ctx.fillText(
+      `Lvl ${level.id}/${CONFIG.TOTAL_LEVELS}  |  Score: ${this.score}  |  Area: ${areaText}/${level.targetArea}`,
+      w / 2,
+      cardY + 108
+    );
+    ctx.fillText(
+      `Attempts: ${this.attempts}/${CONFIG.MAX_ATTEMPTS}  |  Time: ${this.timeLeft.toFixed(1)}s`,
+      w / 2,
+      cardY + 134
+    );
+
+    ctx.font = "600 15px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = c.textPrimary;
-    ctx.fillText(subtext, w / 2, h / 2 + 28);
+    ctx.fillText(subtext, w / 2, cardY + 180);
+    ctx.restore();
   }
 }

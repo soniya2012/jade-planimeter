@@ -3,11 +3,10 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 10: Full HUD & Countdown Timer**
-  - Top HUD bar displays **Level**, **Score**, **Target Area**, **Current Area**, **Attempts**, and **Time**
-  - Countdown timer (`CONFIG.LEVEL_TIME: 90s`); reaching zero time or zero attempts transitions to `LOSE`
-  - Winning awards score based on remaining time and attempts
-  - Preserves Phases 1–9 (title screen, `0.033s` dt cap, states, input handling, `16×9` terrace garden grid, tracing & boundary wheel cursor, undo, shoelace area readout, win validation, moving stone counterweights, toggleable rotating spotlight cone)
+- **Phase 11: Overlays & Full Reset (`R`)**
+  - Framed overlays for `PAUSED`, `WIN`, and `LOSE` displaying level, score, area/target, attempts, time, and action prompts
+  - Pressing `R` calls `resetCurrentLevel()` to reset **trace**, **attempts**, **stones** (counterweights), **spotlight**, and **timer**
+  - Preserves Phases 1–10 (title screen, `0.033s` dt cap, states, input handling, `16×9` terrace garden grid, tracing & boundary wheel cursor, undo, shoelace area readout, win validation, moving stone counterweights, spotlight cone, full HUD & countdown timer)
 
 ## Project Structure
 ```
