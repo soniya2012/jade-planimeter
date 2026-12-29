@@ -26,6 +26,7 @@ class Game {
     this.lightCanvas.height = CONFIG.HEIGHT;
     this.lightCtx = this.lightCanvas.getContext("2d");
     this.trace = new Entities.PlanimeterTrace();
+    this.particles = new Entities.ParticleSystem();
     this.loadLevel(this.currentLevelIndex);
   }
 
@@ -92,6 +93,7 @@ class Game {
     const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
     this.targetStage = 0;
     this.trace.reset();
+    this.particles.clear();
     this.timeLeft = typeof level.timeLimit === "number" ? level.timeLimit : CONFIG.LEVEL_TIME;
     this.spotlightEnabled = level.spotlightDefault !== false;
     this.spotlightAngle = 0;
@@ -172,6 +174,7 @@ class Game {
         if (result.ok) {
           const totalStages = Array.isArray(rawLevel.targetAreas) ? rawLevel.targetAreas.length : 1;
           if (this.targetStage < totalStages - 1) {
+            this.trace.triggerSuccessFill();
             this.score += 100;
             this.levelScore += 100;
             this.targetStage += 1;
@@ -191,6 +194,7 @@ class Game {
             if (this.currentLevelIndex + 2 > this.progress.unlockedLevel) {
               this.progress.unlockedLevel = Math.min(LEVELS.length, this.currentLevelIndex + 2);
             }
+            this.trace.triggerSuccessFill();
             this.saveProgress();
             this.feedback = "";
             this.feedbackTimer = 0;
@@ -230,6 +234,8 @@ class Game {
         this.lastAction = `Spotlight ${this.spotlightEnabled ? "ON" : "OFF"}`;
       }
       this.spotlightAngle += dt * 0.65;
+      this.trace.update(dt);
+      this.particles.update(dt);
       this.updateTracing();
       this.updateCounterweights(dt);
     }
@@ -552,6 +558,9 @@ class Game {
       this.counterweights[i].draw(ctx);
     }
 
+    // Draw stone-crack particles (Phase 18)
+    this.particles.draw(ctx);
+
     // Draw toggleable rotating spotlight cone over the grid only (Phase 9)
     // Drawn before HUD text & feedback so HUD stays fully visible
     if (this.spotlightEnabled) {
@@ -835,7 +844,9 @@ class Game {
       const cw = this.counterweights[i];
       cw.update(dt);
       if (this.trace.path.length >= 2 && cw.hitsTrace(this.trace)) {
+        const pos = cw.getPixelPos();
         cw.triggerCrack();
+        this.particles.spawnStoneCracks(pos.x, pos.y, 18);
         this.trace.reset();
         this.attempts = Math.max(0, this.attempts - 1);
         if (this.attempts <= 0) {

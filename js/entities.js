@@ -5,12 +5,24 @@ class PlanimeterTrace {
     this.closed = false;
     this.cursor = { col: 0, row: 0 };
     this.wheelAngle = 0;
+    this.successFill = 0;
   }
 
   reset() {
     this.path = [];
     this.closed = false;
     this.wheelAngle = 0;
+    this.successFill = 0;
+  }
+
+  triggerSuccessFill() {
+    this.successFill = 1;
+  }
+
+  update(dt) {
+    if (this.successFill > 0) {
+      this.successFill = Math.max(0, this.successFill - dt * 0.45);
+    }
   }
 
   inBounds(col, row) {
@@ -257,8 +269,15 @@ class PlanimeterTrace {
         }
       });
       ctx.closePath();
-      ctx.fillStyle = "rgba(57, 181, 141, 0.22)";
+      const fillAlpha = 0.22 + this.successFill * 0.36;
+      ctx.fillStyle = `rgba(57, 181, 141, ${fillAlpha.toFixed(2)})`;
       ctx.fill();
+
+      if (this.successFill > 0) {
+        ctx.strokeStyle = `rgba(155, 232, 205, ${(this.successFill * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
 
       // In-loop shoelace area badge
       const area = this.getAreaCells();
@@ -292,6 +311,8 @@ class PlanimeterTrace {
           ctx.lineTo(x, y);
         }
       });
+      ctx.shadowColor = "#39b58d";
+      ctx.shadowBlur = 14;
       ctx.strokeStyle = c.jadeLight;
       ctx.lineWidth = 4;
       ctx.lineJoin = "round";
@@ -299,6 +320,7 @@ class PlanimeterTrace {
       ctx.stroke();
 
       // Inner gold thread
+      ctx.shadowBlur = 0;
       ctx.strokeStyle = c.goldAccent;
       ctx.lineWidth = 1.5;
       ctx.stroke();
@@ -513,7 +535,74 @@ class StoneCounterweight {
   }
 }
 
+class ParticleSystem {
+  constructor() {
+    this.particles = [];
+  }
+
+  clear() {
+    this.particles = [];
+  }
+
+  spawnStoneCracks(x, y, count = 18) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 55 + Math.random() * 145;
+      const isSpark = i % 3 === 0;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 35,
+        size: isSpark ? 2.5 + Math.random() * 2 : 3.5 + Math.random() * 4,
+        life: 0.45 + Math.random() * 0.45,
+        maxLife: 0.9,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 9,
+        color: isSpark ? "#ffd480" : (i % 2 === 0 ? "#8fa09a" : "#4a5250"),
+        isSpark
+      });
+    }
+  }
+
+  update(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 220 * dt;
+      pt.vx *= 0.97;
+      pt.rot += pt.vrot * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        this.particles.splice(i, 1);
+      }
+    }
+  }
+
+  draw(ctx) {
+    for (let i = 0; i < this.particles.length; i++) {
+      const pt = this.particles[i];
+      const alpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      if (pt.isSpark) {
+        ctx.beginPath();
+        ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-pt.size * 0.5, -pt.size * 0.4, pt.size, pt.size * 0.8);
+      }
+      ctx.restore();
+    }
+  }
+}
+
 const Entities = {
   PlanimeterTrace,
-  StoneCounterweight
+  StoneCounterweight,
+  ParticleSystem
 };
