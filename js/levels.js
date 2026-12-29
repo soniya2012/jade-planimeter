@@ -51,15 +51,15 @@ const LEVELS = [
     name: "Canal Bend",
     targetArea: 20,
     spotlightDefault: true,
-    hint: "Hint: Target area is 20 cells. Use Backspace or Right-Click to undo a step.",
+    hint: "Hint: Rotating spotlight active & 2 warning stones — trace 20 cells around all 3 gold nodes!",
     requiredNodes: [
       { col: 5, row: 3 },
       { col: 7, row: 4 },
       { col: 8, row: 5 }
     ],
     counterweights: [
-      { col: 2.5, row: 5.0, dirCol: 0, dirRow: 1, range: 2.4, speed: 1.7, radius: 14 },
-      { col: 12, row: 2.5, dirCol: 1, dirRow: 0, range: 2.0, speed: 1.7, radius: 14 }
+      { col: 2.0, row: 4.5, dirCol: 0, dirRow: 1, range: 2.2, speed: 1.25, radius: 14, warnsBeforeCrack: true },
+      { col: 12.0, row: 4.5, dirCol: 0, dirRow: 1, range: 2.2, speed: 1.35, radius: 14, warnsBeforeCrack: true }
     ],
     // Valid closed rectangle: 5 x 4 = 20 cells, strictly encloses (5,3), (7,4), (8,5)
     solution: [

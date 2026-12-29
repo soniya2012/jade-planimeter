@@ -3,10 +3,10 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 13: Level 2 — 1 Slow Counterweight, 2 Sequential Target Areas & 100s Timer**
-  - **Level 2 (`Jade Basin`)** now features **1 slow counterweight** (`speed: 0.75`), **2 sequential target areas** (`12` then `16` cells), and a **`100s`** time limit
-  - HUD displays stage progress (`Target: 12 [1/2]`) for multi-target levels
-  - Preserves Phases 1–12 (all 5 level layouts, valid solutions, Level 1 onboarding, overlays, full `R` reset, spotlight cone, stone counterweights, shoelace area, win validation, tracing, input handling, dt cap, title screen)
+- **Phase 14: Level 3 — Rotating Spotlight & 2 Warning Counterweights**
+  - **Level 3 (`Canal Bend`)** enables the rotating spotlight and features **2 counterweights** that display an amber pulsing warning halo (`!`) before cracking apart
+  - Counterweights patrol clear of the verified `5×4 = 20` solution rectangle so Level 3 remains fully solvable
+  - Preserves Phases 1–13 (Level 2 sequential targets & 100s timer, all 5 level layouts, Level 1 onboarding, overlays, full `R` reset, spotlight cone, stone counterweights, shoelace area, win validation, tracing, input handling, dt cap, title screen)
 
 ## Project Structure
 ```

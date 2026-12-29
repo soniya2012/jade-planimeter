@@ -384,6 +384,9 @@ class StoneCounterweight {
     this.radius = def.radius || 14;
     this.phase = 0;
     this.crackFlash = 0;
+    this.warnsBeforeCrack = Boolean(def.warnsBeforeCrack);
+    this.warningPulse = 0;
+    this.isWarning = false;
   }
 
   update(dt) {
@@ -393,6 +396,11 @@ class StoneCounterweight {
     this.row = this.baseRow + this.dirRow * offset;
     if (this.crackFlash > 0) {
       this.crackFlash = Math.max(0, this.crackFlash - dt * 2.5);
+    }
+    if (this.warnsBeforeCrack) {
+      this.warningPulse += dt * 7;
+      // Show periodic pre-crack warning near turnarounds
+      this.isWarning = Math.abs(Math.cos(this.phase)) < 0.35;
     }
   }
 
@@ -471,6 +479,22 @@ class StoneCounterweight {
     ctx.strokeStyle = this.crackFlash > 0 ? "#ff9e8a" : "#8fa09a";
     ctx.lineWidth = 1.6;
     ctx.stroke();
+
+    // Warning halo before cracking apart (Level 3+ warning counterweights)
+    if (this.warnsBeforeCrack && this.isWarning) {
+      const wAlpha = 0.45 + 0.45 * Math.sin(this.warningPulse);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 196, 102, ${wAlpha.toFixed(2)})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.font = "700 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "#ffd480";
+      ctx.fillText("!", 0, -r - 6);
+    }
 
     // Etched stone cracks
     ctx.strokeStyle = this.crackFlash > 0 ? "#ffd4a8" : "#1f2624";
