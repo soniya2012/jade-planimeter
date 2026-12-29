@@ -9,10 +9,24 @@ class Game {
     this.playTime = 0;
     this.lastDt = 0;
     this.currentLevelIndex = 0;
+    this.attempts = CONFIG.MAX_ATTEMPTS;
+    this.counterweights = [];
     this.lastAction = "None";
     this.feedback = "";
     this.feedbackTimer = 0;
     this.trace = new Entities.PlanimeterTrace();
+    this.loadLevel(this.currentLevelIndex);
+  }
+
+  loadLevel(index) {
+    this.currentLevelIndex = Math.max(0, Math.min(index, LEVELS.length - 1));
+    const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
+    this.trace.reset();
+    this.counterweights = Array.isArray(level.counterweights)
+      ? level.counterweights.map((def) => new Entities.StoneCounterweight(def))
+      : [];
+    this.feedback = "";
+    this.feedbackTimer = 0;
   }
 
   setState(nextState) {
@@ -30,9 +44,8 @@ class Game {
     if (this.input.wasPressed("Enter")) {
       if (this.state === S.MENU || this.state === S.WIN || this.state === S.LOSE) {
         this.playTime = 0;
-        this.trace.reset();
-        this.feedback = "";
-        this.feedbackTimer = 0;
+        this.attempts = CONFIG.MAX_ATTEMPTS;
+        this.loadLevel(this.currentLevelIndex);
         this.lastAction = "Start";
         this.setState(S.PLAYER);
       } else if (this.state === S.PLAYER) {
@@ -67,7 +80,8 @@ class Game {
         this.state === S.LOSE
       ) {
         this.playTime = 0;
-        this.trace.reset();
+        this.attempts = CONFIG.MAX_ATTEMPTS;
+        this.loadLevel(this.currentLevelIndex);
         this.lastAction = "Reset (R)";
         this.setState(S.PLAYER);
       }
@@ -75,6 +89,7 @@ class Game {
 
     if (this.state === S.PLAYER) {
       this.updateTracing();
+      this.updateCounterweights(dt);
     }
 
     // Update timers only when not paused
@@ -322,7 +337,7 @@ class Game {
     ctx.textAlign = "right";
     ctx.fillStyle = c.textMuted;
     ctx.fillText(
-      `Time: ${this.playTime.toFixed(1)}s  |  dt: ${(this.lastDt * 1000).toFixed(1)}ms`,
+      `Attempts: ${this.attempts}/${CONFIG.MAX_ATTEMPTS}  |  ${this.playTime.toFixed(1)}s`,
       w - 36,
       44
     );
@@ -343,6 +358,11 @@ class Game {
 
     // Draw active trace and boundary wheel cursor (Phase 5)
     this.trace.draw(ctx, this.elapsed);
+
+    // Draw moving stone counterweights (Phase 8)
+    for (let i = 0; i < this.counterweights.length; i++) {
+      this.counterweights[i].draw(ctx);
+    }
 
     // Validation feedback banner when Enter fails win check (Phase 7)
     if (this.feedback) {
@@ -503,6 +523,29 @@ class Game {
       }
     } else if (this.trace.path.length === 0) {
       this.trace.setCursor(node.col, node.row);
+    }
+  }
+
+  updateCounterweights(dt) {
+    for (let i = 0; i < this.counterweights.length; i++) {
+      const cw = this.counterweights[i];
+      cw.update(dt);
+      if (this.trace.path.length >= 2 && cw.hitsTrace(this.trace)) {
+        cw.triggerCrack();
+        this.trace.reset();
+        this.attempts = Math.max(0, this.attempts - 1);
+        if (this.attempts <= 0) {
+          this.feedback = "";
+          this.feedbackTimer = 0;
+          this.lastAction = "Out of attempts!";
+          this.setState(CONFIG.STATES.LOSE);
+        } else {
+          this.feedback = `Stone counterweight broke the trace! ${this.attempts} attempt${this.attempts === 1 ? "" : "s"} left.`;
+          this.feedbackTimer = 3.0;
+          this.lastAction = `Trace broken (${this.attempts} left)`;
+        }
+        return;
+      }
     }
   }
 

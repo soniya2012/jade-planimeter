@@ -2,10 +2,11 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 7 — Win Validation & Required Nodes",
+  PHASE_LABEL: "Phase 8 — Stone Counterweights & 3 Attempts",
   WIDTH: 960,
   HEIGHT: 600,
   DT_CAP: 0.033,
+  MAX_ATTEMPTS: 3,
   TOTAL_LEVELS: 5,
   GRID: {
     COLS: 16,

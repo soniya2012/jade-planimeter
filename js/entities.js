@@ -371,6 +371,125 @@ class PlanimeterTrace {
   }
 }
 
+class StoneCounterweight {
+  constructor(def) {
+    this.baseCol = def.col;
+    this.baseRow = def.row;
+    this.col = def.col;
+    this.row = def.row;
+    this.dirCol = def.dirCol || 0;
+    this.dirRow = def.dirRow || 0;
+    this.range = def.range || 2;
+    this.speed = def.speed || 1.5;
+    this.radius = def.radius || 14;
+    this.phase = 0;
+    this.crackFlash = 0;
+  }
+
+  update(dt) {
+    this.phase += dt * this.speed;
+    const offset = Math.sin(this.phase) * this.range;
+    this.col = this.baseCol + this.dirCol * offset;
+    this.row = this.baseRow + this.dirRow * offset;
+    if (this.crackFlash > 0) {
+      this.crackFlash = Math.max(0, this.crackFlash - dt * 2.5);
+    }
+  }
+
+  triggerCrack() {
+    this.crackFlash = 1;
+  }
+
+  getPixelPos() {
+    const g = CONFIG.GRID;
+    return {
+      x: g.OFFSET_X + this.col * g.CELL_SIZE,
+      y: g.OFFSET_Y + this.row * g.CELL_SIZE
+    };
+  }
+
+  hitsTrace(trace) {
+    if (!trace || trace.path.length < 2) {
+      return false;
+    }
+    const g = CONFIG.GRID;
+    const pos = this.getPixelPos();
+    const rSq = (this.radius + 1.5) * (this.radius + 1.5);
+
+    for (let i = 0; i < trace.path.length - 1; i++) {
+      const a = trace.path[i];
+      const b = trace.path[i + 1];
+      const ax = g.OFFSET_X + a.col * g.CELL_SIZE;
+      const ay = g.OFFSET_Y + a.row * g.CELL_SIZE;
+      const bx = g.OFFSET_X + b.col * g.CELL_SIZE;
+      const by = g.OFFSET_Y + b.row * g.CELL_SIZE;
+
+      const abx = bx - ax;
+      const aby = by - ay;
+      const abLenSq = abx * abx + aby * aby;
+      let t = 0;
+      if (abLenSq > 0) {
+        t = ((pos.x - ax) * abx + (pos.y - ay) * aby) / abLenSq;
+        t = Math.max(0, Math.min(1, t));
+      }
+      const cx = ax + abx * t;
+      const cy = ay + aby * t;
+      const dx = pos.x - cx;
+      const dy = pos.y - cy;
+      if (dx * dx + dy * dy <= rSq) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  draw(ctx) {
+    const pos = this.getPixelPos();
+    const r = this.radius;
+
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+
+    // Subtle ground shadow
+    ctx.beginPath();
+    ctx.ellipse(2, 5, r, r * 0.72, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.fill();
+
+    // Octagonal stone counterweight body
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + Math.PI / 8;
+      const vx = Math.cos(a) * r;
+      const vy = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(vx, vy);
+      else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = this.crackFlash > 0 ? "#6a4842" : "#4a5250";
+    ctx.fill();
+    ctx.strokeStyle = this.crackFlash > 0 ? "#ff9e8a" : "#8fa09a";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Etched stone cracks
+    ctx.strokeStyle = this.crackFlash > 0 ? "#ffd4a8" : "#1f2624";
+    ctx.lineWidth = this.crackFlash > 0 ? 1.8 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.55, -r * 0.3);
+    ctx.lineTo(-r * 0.1, 0);
+    ctx.lineTo(r * 0.45, -r * 0.45);
+    ctx.moveTo(-r * 0.1, 0);
+    ctx.lineTo(r * 0.25, r * 0.55);
+    ctx.moveTo(-r * 0.3, r * 0.45);
+    ctx.lineTo(-r * 0.05, r * 0.15);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}
+
 const Entities = {
-  PlanimeterTrace
+  PlanimeterTrace,
+  StoneCounterweight
 };

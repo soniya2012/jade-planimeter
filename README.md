@@ -3,12 +3,11 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 7: Win Validation & Required Nodes**
-  - All 5 levels now define `targetArea` and `requiredNodes`
-  - Required nodes render as pulsing gold diamonds on the grid (turning jade when enclosed inside a closed loop)
-  - Pressing `ENTER` in `PLAYER` wins only when the loop is closed, **all required nodes are strictly inside**, and the shoelace area equals `targetArea`
-  - Otherwise shows a clear banner explaining why the win check failed
-  - Preserves Phases 1–6 (title screen, `0.033s` dt cap, states, input handling, `16×9` terrace garden grid, tracing & boundary wheel cursor, undo, live shoelace area readout)
+- **Phase 8: Moving Stone Counterweights & 3 Attempts**
+  - Each of the 5 levels includes patrolling octagonal stone counterweights with etched cracks
+  - Touching the active trace breaks/resets it, flashes cracks on the stone, and costs 1 of 3 attempts
+  - Losing all 3 attempts transitions to `LOSE`
+  - Preserves Phases 1–7 (title screen, `0.033s` dt cap, states, input handling, `16×9` terrace garden grid, tracing & boundary wheel cursor, undo, shoelace area readout, win validation)
 
 ## Project Structure
 ```
