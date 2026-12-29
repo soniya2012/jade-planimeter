@@ -2,11 +2,12 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 9 — Rotating Spotlight Cone",
+  PHASE_LABEL: "Phase 10 — Full HUD & Countdown Timer",
   WIDTH: 960,
   HEIGHT: 600,
   DT_CAP: 0.033,
   MAX_ATTEMPTS: 3,
+  LEVEL_TIME: 90,
   TOTAL_LEVELS: 5,
   GRID: {
     COLS: 16,

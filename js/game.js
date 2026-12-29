@@ -9,7 +9,9 @@ class Game {
     this.playTime = 0;
     this.lastDt = 0;
     this.currentLevelIndex = 0;
+    this.score = 0;
     this.attempts = CONFIG.MAX_ATTEMPTS;
+    this.timeLeft = CONFIG.LEVEL_TIME;
     this.counterweights = [];
     this.lastAction = "None";
     this.feedback = "";
@@ -28,6 +30,7 @@ class Game {
     this.currentLevelIndex = Math.max(0, Math.min(index, LEVELS.length - 1));
     const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
     this.trace.reset();
+    this.timeLeft = CONFIG.LEVEL_TIME;
     this.counterweights = Array.isArray(level.counterweights)
       ? level.counterweights.map((def) => new Entities.StoneCounterweight(def))
       : [];
@@ -50,6 +53,9 @@ class Game {
     if (this.input.wasPressed("Enter")) {
       if (this.state === S.MENU || this.state === S.WIN || this.state === S.LOSE) {
         this.playTime = 0;
+        if (this.state === S.MENU || this.state === S.LOSE) {
+          this.score = 0;
+        }
         this.attempts = CONFIG.MAX_ATTEMPTS;
         this.loadLevel(this.currentLevelIndex);
         this.lastAction = "Start";
@@ -58,6 +64,7 @@ class Game {
         const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
         const result = this.trace.validateWin(level);
         if (result.ok) {
+          this.score += Math.round(100 + this.timeLeft * 5 + this.attempts * 50);
           this.feedback = "";
           this.feedbackTimer = 0;
           this.lastAction = "WIN!";
@@ -109,6 +116,13 @@ class Game {
     }
     if (this.state === S.PLAYER) {
       this.playTime += dt;
+      this.timeLeft = Math.max(0, this.timeLeft - dt);
+      if (this.timeLeft <= 0 || this.attempts <= 0) {
+        this.feedback = "";
+        this.feedbackTimer = 0;
+        this.lastAction = this.timeLeft <= 0 ? "Time up!" : "Out of attempts!";
+        this.setState(S.LOSE);
+      }
       if (this.feedbackTimer > 0) {
         this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
         if (this.feedbackTimer === 0) {
@@ -326,32 +340,33 @@ class Game {
 
     this.drawBackdrop();
 
-    // Top HUD bar
+    // Top HUD bar (Level, Score, Target Area, Current Area, Attempts, Time)
     const areaCells = this.trace.getAreaCells();
     const areaText = areaCells.toFixed(areaCells % 1 === 0 ? 0 : 1);
     const loopLabel = this.trace.closed ? "CLOSED" : "OPEN";
 
-    ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.font = "600 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-    ctx.fillStyle = this.trace.closed ? c.goldAccent : c.jadeLight;
-    ctx.fillText(
-      `Area: ${areaText} / ${level.targetArea} cells (${loopLabel})`,
-      36,
-      44
-    );
+    ctx.font = "600 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
 
-    ctx.textAlign = "center";
+    ctx.textAlign = "left";
+    ctx.fillStyle = c.jadeLight;
+    ctx.fillText(`Lvl: ${level.id}/${CONFIG.TOTAL_LEVELS}`, 32, 44);
+
+    ctx.fillStyle = c.goldAccent;
+    ctx.fillText(`Score: ${this.score}`, 122, 44);
+
     ctx.fillStyle = c.textPrimary;
-    ctx.fillText(`Level ${level.id} / ${CONFIG.TOTAL_LEVELS} — ${level.name}`, w / 2, 44);
+    ctx.fillText(`Target: ${level.targetArea}`, 236, 44);
+
+    ctx.fillStyle = this.trace.closed ? c.goldAccent : c.jadeLight;
+    ctx.fillText(`Area: ${areaText} (${loopLabel})`, 340, 44);
 
     ctx.textAlign = "right";
-    ctx.fillStyle = c.textMuted;
-    ctx.fillText(
-      `Attempts: ${this.attempts}/${CONFIG.MAX_ATTEMPTS}  |  ${this.playTime.toFixed(1)}s`,
-      w - 36,
-      44
-    );
+    ctx.fillStyle = this.attempts <= 1 ? "#ff9e8a" : c.textPrimary;
+    ctx.fillText(`Attempts: ${this.attempts}/${CONFIG.MAX_ATTEMPTS}`, w - 165, 44);
+
+    ctx.fillStyle = this.timeLeft <= 15 ? "#ff9e8a" : c.textMuted;
+    ctx.fillText(`Time: ${this.timeLeft.toFixed(1)}s`, w - 32, 44);
 
     // Subtle divider under HUD
     ctx.strokeStyle = "rgba(155, 232, 205, 0.18)";
