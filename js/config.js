@@ -2,7 +2,7 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 4 — 16×9 Terrace Garden Grid",
+  PHASE_LABEL: "Phase 5 — Adjacent Tracing & Boundary Wheel",
   WIDTH: 960,
   HEIGHT: 600,
   DT_CAP: 0.033,

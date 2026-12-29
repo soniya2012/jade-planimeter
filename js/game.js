@@ -10,6 +10,7 @@ class Game {
     this.lastDt = 0;
     this.currentLevelIndex = 0;
     this.lastAction = "None";
+    this.trace = new Entities.PlanimeterTrace();
   }
 
   setState(nextState) {
@@ -27,6 +28,8 @@ class Game {
     if (this.input.wasPressed("Enter")) {
       if (this.state === S.MENU || this.state === S.WIN || this.state === S.LOSE) {
         this.playTime = 0;
+        this.trace.reset();
+        this.lastAction = "Start";
         this.setState(S.PLAYER);
       }
     }
@@ -47,19 +50,14 @@ class Game {
         this.state === S.LOSE
       ) {
         this.playTime = 0;
+        this.trace.reset();
         this.lastAction = "Reset (R)";
         this.setState(S.PLAYER);
       }
     }
 
     if (this.state === S.PLAYER) {
-      if (this.input.wasPressed("Backspace")) {
-        this.lastAction = "Backspace";
-      } else if (this.input.pointer.rightJustPressed) {
-        this.lastAction = "Right-Click";
-      } else if (this.input.pointer.dragging) {
-        this.lastAction = `Drag (${Math.round(this.input.pointer.dragDX)}, ${Math.round(this.input.pointer.dragDY)})`;
-      }
+      this.updateTracing();
     }
 
     // Update timers only when not paused
@@ -309,6 +307,9 @@ class Game {
     // Draw 16x9 terrace garden grid with jade planimeter nodes (Phase 4)
     this.drawTerraceGardenGrid();
 
+    // Draw active trace and boundary wheel cursor (Phase 5)
+    this.trace.draw(ctx, this.elapsed);
+
     // Footer hint with compact live input readout (preserving Phase 3)
     const p = this.input.pointer;
     const arrows = this.input.getArrows();
@@ -330,7 +331,81 @@ class Game {
 
     ctx.font = "400 12px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.78)";
-    ctx.fillText("16×9 Terrace Garden  •  P: Pause  •  R: Reset", w / 2, h - 28);
+    ctx.fillText(
+      `Nodes: ${this.trace.path.length}${this.trace.closed ? " (Closed)" : ""}  •  Drag/Arrows: Trace  •  Backspace/R-Click: Undo  •  P: Pause  •  R: Reset`,
+      w / 2,
+      h - 28
+    );
+  }
+
+  getNearestGridNode(x, y) {
+    const g = CONFIG.GRID;
+    const col = Math.round((x - g.OFFSET_X) / g.CELL_SIZE);
+    const row = Math.round((y - g.OFFSET_Y) / g.CELL_SIZE);
+    if (col < 0 || col > g.COLS || row < 0 || row > g.ROWS) {
+      return null;
+    }
+    return { col, row };
+  }
+
+  updateTracing() {
+    // Undo with Backspace or Right-Click
+    if (this.input.wasPressed("Backspace")) {
+      this.lastAction = this.trace.undo() ? "Undo (Backspace)" : "Undo (empty)";
+      return;
+    }
+    if (this.input.pointer.rightJustPressed) {
+      this.lastAction = this.trace.undo() ? "Undo (Right-Click)" : "Undo (empty)";
+      return;
+    }
+
+    // Arrow key adjacent stepping
+    let dCol = 0;
+    let dRow = 0;
+    if (this.input.wasPressed("ArrowUp")) dRow = -1;
+    else if (this.input.wasPressed("ArrowDown")) dRow = 1;
+    else if (this.input.wasPressed("ArrowLeft")) dCol = -1;
+    else if (this.input.wasPressed("ArrowRight")) dCol = 1;
+
+    if (dCol !== 0 || dRow !== 0) {
+      const targetCol = this.trace.cursor.col + dCol;
+      const targetRow = this.trace.cursor.row + dRow;
+      const res = this.trace.tryAddPoint(targetCol, targetRow);
+      if (res === "blocked") {
+        this.lastAction = "Blocked (self-cross/edge)";
+      } else if (res === "closed") {
+        this.lastAction = "Loop Closed!";
+      } else if (res === "undo") {
+        this.lastAction = "Undo (step back)";
+      } else if (res === "added" || res === "started") {
+        this.lastAction = `Trace (${targetCol},${targetRow})`;
+      }
+      return;
+    }
+
+    // Mouse click / drag tracing
+    const p = this.input.pointer;
+    const node = this.getNearestGridNode(p.x, p.y);
+    if (!node) {
+      return;
+    }
+
+    if (p.justDown || p.dragging) {
+      const res = this.trace.tryAddPoint(node.col, node.row);
+      if (res === "started") {
+        this.lastAction = `Start (${node.col},${node.row})`;
+      } else if (res === "added") {
+        this.lastAction = `Trace (${node.col},${node.row})`;
+      } else if (res === "closed") {
+        this.lastAction = "Loop Closed!";
+      } else if (res === "undo") {
+        this.lastAction = "Undo (step back)";
+      } else if (res === "blocked") {
+        this.lastAction = "Blocked (adjacent / no cross)";
+      }
+    } else if (this.trace.path.length === 0) {
+      this.trace.setCursor(node.col, node.row);
+    }
   }
 
   drawTerraceGardenGrid() {
