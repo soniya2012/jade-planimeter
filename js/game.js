@@ -1,4 +1,75 @@
-// Jade Planimeter - Game Controller (Phase 2: Delta-Time Loop & States)
+// Jade Planimeter - Web Audio Beeps (no files, unlocked on user gesture)
+class SoundManager {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        this.ctx = new AC();
+      }
+    } catch (_err) {
+      this.ctx = null;
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    return this.muted;
+  }
+
+  beep(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+    if (this.muted || !this.ctx) {
+      return;
+    }
+    try {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (_err) {
+      // Ignore audio errors silently
+    }
+  }
+
+  playAction() {
+    this.beep(520, 0.055, "sine", 0.06);
+  }
+
+  playSuccess() {
+    this.beep(523, 0.11, "triangle", 0.09, 0);
+    this.beep(659, 0.16, "triangle", 0.09, 0.09);
+  }
+
+  playDamage() {
+    this.beep(190, 0.14, "sawtooth", 0.08, 0);
+    this.beep(105, 0.2, "sawtooth", 0.07, 0.08);
+  }
+
+  playWin() {
+    this.beep(523, 0.12, "triangle", 0.1, 0);
+    this.beep(659, 0.12, "triangle", 0.1, 0.1);
+    this.beep(784, 0.26, "triangle", 0.11, 0.2);
+  }
+}
+
+// Jade Planimeter - Game Controller (Phase 19: Web Audio, Mute & How to Play)
 class Game {
   constructor(canvas) {
     this.canvas = canvas;
@@ -27,6 +98,8 @@ class Game {
     this.lightCtx = this.lightCanvas.getContext("2d");
     this.trace = new Entities.PlanimeterTrace();
     this.particles = new Entities.ParticleSystem();
+    this.sound = new SoundManager();
+    this.showHowToPlay = false;
     this.loadLevel(this.currentLevelIndex);
   }
 
@@ -123,6 +196,37 @@ class Game {
     const S = CONFIG.STATES;
     this.lastDt = dt;
 
+    // Unlock Web Audio after any user gesture
+    if (this.input.justPressed.size > 0 || this.input.pointer.justDown) {
+      this.sound.unlock();
+    }
+
+    // M toggles mute anywhere
+    if (this.input.wasPressed("KeyM")) {
+      const muted = this.sound.toggleMute();
+      this.lastAction = muted ? "Audio Muted" : "Audio ON";
+      if (!muted) {
+        this.sound.playAction();
+      }
+    }
+
+    // H toggles How to Play overlay
+    if (this.input.wasPressed("KeyH")) {
+      this.showHowToPlay = !this.showHowToPlay;
+      this.sound.playAction();
+      this.input.endFrame();
+      return;
+    }
+
+    if (this.showHowToPlay) {
+      if (this.input.wasPressed("Escape") || this.input.wasPressed("Enter")) {
+        this.showHowToPlay = false;
+        this.sound.playAction();
+      }
+      this.input.endFrame();
+      return;
+    }
+
     // MENU level select via mouse click, Left/Right arrows, or 1-5 keys (Phase 17)
     if (this.state === S.MENU) {
       const rects = this.getLevelButtonRects();
@@ -166,6 +270,7 @@ class Game {
         this.attempts = CONFIG.MAX_ATTEMPTS;
         this.loadLevel(this.currentLevelIndex);
         this.lastAction = "Start";
+        this.sound.playAction();
         this.setState(S.PLAYER);
       } else if (this.state === S.PLAYER) {
         const rawLevel = LEVELS[this.currentLevelIndex] || LEVELS[0];
@@ -175,6 +280,7 @@ class Game {
           const totalStages = Array.isArray(rawLevel.targetAreas) ? rawLevel.targetAreas.length : 1;
           if (this.targetStage < totalStages - 1) {
             this.trace.triggerSuccessFill();
+            this.sound.playSuccess();
             this.score += 100;
             this.levelScore += 100;
             this.targetStage += 1;
@@ -195,6 +301,7 @@ class Game {
               this.progress.unlockedLevel = Math.min(LEVELS.length, this.currentLevelIndex + 2);
             }
             this.trace.triggerSuccessFill();
+            this.sound.playWin();
             this.saveProgress();
             this.feedback = "";
             this.feedbackTimer = 0;
@@ -202,6 +309,7 @@ class Game {
             this.setState(S.WIN);
           }
         } else {
+          this.sound.playDamage();
           this.feedback = result.reason;
           this.feedbackTimer = 4.0;
           this.lastAction = "Cannot win yet";
@@ -290,6 +398,67 @@ class Game {
         this.renderMenuScreen();
         break;
     }
+
+    if (this.showHowToPlay) {
+      this.renderHowToPlayOverlay();
+    }
+  }
+
+  renderHowToPlayOverlay() {
+    const ctx = this.ctx;
+    const w = CONFIG.WIDTH;
+    const h = CONFIG.HEIGHT;
+    const c = CONFIG.COLORS;
+
+    ctx.fillStyle = c.overlayBg;
+    ctx.fillRect(0, 0, w, h);
+
+    const cardW = 580;
+    const cardH = 340;
+    const cardX = (w - cardW) / 2;
+    const cardY = (h - cardH) / 2;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 26, 22, 0.96)";
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+    ctx.strokeStyle = c.jadeLight;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 30px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = c.goldAccent;
+    ctx.fillText("HOW TO PLAY", w / 2, cardY + 42);
+
+    const lines = [
+      ["Mouse drag or Arrows", "Trace between adjacent grid points"],
+      ["Enter", "Check win (closed loop, nodes inside, target area)"],
+      ["Backspace / Right-Click", "Undo last step"],
+      ["P", "Pause / Resume"],
+      ["R", "Restart level (trace, attempts, stones, spotlight, timer)"],
+      ["M", "Mute / Unmute audio"],
+      ["L", "Toggle rotating spotlight cone"]
+    ];
+
+    lines.forEach(([key, desc], idx) => {
+      const y = cardY + 96 + idx * 29;
+      ctx.textAlign = "right";
+      ctx.font = "700 13px Consolas, 'Courier New', monospace";
+      ctx.fillStyle = c.jadeLight;
+      ctx.fillText(key, w / 2 - 18, y);
+
+      ctx.textAlign = "left";
+      ctx.font = "400 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.fillStyle = c.textPrimary;
+      ctx.fillText(desc, w / 2 + 8, y);
+    });
+
+    ctx.textAlign = "center";
+    ctx.font = "600 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = c.textMuted;
+    ctx.fillText("Press H, ESC, or ENTER to close", w / 2, cardY + cardH - 26);
+    ctx.restore();
   }
 
   drawBackdrop() {
@@ -487,7 +656,7 @@ class Game {
     ctx.font = "400 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.72)";
     ctx.fillText(
-      `Unlocked: ${this.progress.unlockedLevel}/${LEVELS.length}  •  Click / ← → / 1–5 to Select  •  ENTER: Start`,
+      `Unlocked: ${this.progress.unlockedLevel}/${LEVELS.length}  •  Click/←→/1–5: Select  •  ENTER: Start  •  H: How to Play  •  M: ${this.sound.muted ? "Muted" : "SFX ON"}`,
       cx,
       h - 38
     );
@@ -615,7 +784,7 @@ class Game {
     ctx.font = "400 12px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.78)";
     ctx.fillText(
-      `Nodes: ${this.trace.path.length}${this.trace.closed ? " (Closed)" : ""}  •  ENTER: Check Win  •  Drag/Arrows: Trace  •  Backspace/R-Click: Undo  •  L: Spotlight  •  P: Pause  •  R: Reset`,
+      `Nodes: ${this.trace.path.length}${this.trace.closed ? " (Closed)" : ""}  •  ENTER: Check  •  Backspace/R-Click: Undo  •  H: Help  •  L: Light  •  M: ${this.sound.muted ? "Muted" : "SFX"}  •  P: Pause  •  R: Reset`,
       w / 2,
       h - 28
     );
@@ -847,6 +1016,7 @@ class Game {
         const pos = cw.getPixelPos();
         cw.triggerCrack();
         this.particles.spawnStoneCracks(pos.x, pos.y, 18);
+        this.sound.playDamage();
         this.trace.reset();
         this.attempts = Math.max(0, this.attempts - 1);
         if (this.attempts <= 0) {

@@ -2,7 +2,7 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 18 — Glowing Jade Trace, Success Fill & Crack Particles",
+  PHASE_LABEL: "Phase 19 — Web Audio Beeps, Mute (M) & How to Play",
   STORAGE_KEY: "jade_planimeter_progress",
   WIDTH: 960,
   HEIGHT: 600,

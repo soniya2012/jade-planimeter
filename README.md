@@ -3,11 +3,11 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 18: Glowing Jade Trace, Area Fill on Success & Stone-Crack Particles**
-  - Soft glowing jade trace (`shadowBlur`) with inner gold thread
-  - Bright jade area fill pulse on successful target completion / win (`triggerSuccessFill`)
-  - `Entities.ParticleSystem` emits chiseled stone shards and amber sparks whenever a counterweight breaks the trace
-  - Preserves Phases 1–17 (level select, unlock order, `localStorage` best scores, all 5 levels, narrow spotlight, blocked tiles, warning stones, sequential targets, overlays, full `R` reset, full HUD & timer, shoelace area, win validation, tracing, input handling, dt cap, title screen)
+- **Phase 19: Web Audio Beeps, Mute (`M`) & How to Play Screen (`H`)**
+  - Built-in Web Audio synthesizer (`SoundManager`, no audio files) unlocked after a user gesture with beeps for **action**, **success**, **damage**, and **win**
+  - Press **`M`** anywhere to toggle mute
+  - Press **`H`** anywhere to open the **How to Play** overlay listing all controls
+  - Preserves Phases 1–18 (glowing jade trace, success fill, stone-crack particles, level select, unlock order, `localStorage` best scores, all 5 levels, narrow spotlight, blocked tiles, warning stones, sequential targets, overlays, full `R` reset, full HUD & timer, shoelace area, win validation, tracing, input handling, dt cap, title screen)
 
 ## Project Structure
 ```
