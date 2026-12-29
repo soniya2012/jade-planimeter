@@ -1,13 +1,21 @@
-// Jade Planimeter - Entry Point (Phase 2: Delta-Time Loop capped at 0.033s)
+// Jade Planimeter - Entry Point (Single Animation Loop, Delta-Time capped at 0.033s)
 (function () {
   "use strict";
 
+  let booted = false;
+  let rafId = null;
+
   function boot() {
+    if (booted) {
+      return;
+    }
+
     const canvas = document.getElementById("gameCanvas");
     if (!canvas) {
       return;
     }
 
+    booted = true;
     canvas.width = CONFIG.WIDTH;
     canvas.height = CONFIG.HEIGHT;
 
@@ -22,14 +30,17 @@
       game.update(dt);
       game.render();
 
-      window.requestAnimationFrame(loop);
+      rafId = window.requestAnimationFrame(loop);
     }
 
-    window.requestAnimationFrame(loop);
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+    }
+    rafId = window.requestAnimationFrame(loop);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
   } else {
     boot();
   }
