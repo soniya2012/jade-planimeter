@@ -306,19 +306,10 @@ class Game {
     ctx.lineTo(w - 28, 66);
     ctx.stroke();
 
-    // Placeholder center panel for current phase
-    const cx = w / 2;
-    const cy = h / 2;
-    ctx.textAlign = "center";
-    ctx.font = "600 24px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-    ctx.fillStyle = c.textPrimary;
-    ctx.fillText("PLAYER STATE ACTIVE", cx, cy - 54);
+    // Draw 16x9 terrace garden grid with jade planimeter nodes (Phase 4)
+    this.drawTerraceGardenGrid();
 
-    ctx.font = "400 15px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-    ctx.fillStyle = c.textMuted;
-    ctx.fillText(CONFIG.PHASE_LABEL, cx, cy - 26);
-
-    // Live input readout (Phase 3 verification)
+    // Footer hint with compact live input readout (preserving Phase 3)
     const p = this.input.pointer;
     const arrows = this.input.getArrows();
     const activeArrows = [
@@ -328,24 +319,108 @@ class Game {
       arrows.right ? "→" : ""
     ].filter(Boolean).join(" ") || "none";
 
-    ctx.font = "400 14px Consolas, 'Courier New', monospace";
-    ctx.fillStyle = c.jadeLight;
+    ctx.textAlign = "center";
+    ctx.font = "400 12px Consolas, 'Courier New', monospace";
+    ctx.fillStyle = "rgba(155, 232, 205, 0.85)";
     ctx.fillText(
-      `Pointer: (${Math.round(p.x)}, ${Math.round(p.y)})  |  Drag: ${p.dragging ? "YES" : "NO"}  |  Right: ${p.rightDown ? "DOWN" : "UP"}`,
-      cx,
-      cy + 18
-    );
-    ctx.fillStyle = c.goldAccent;
-    ctx.fillText(
-      `Arrows: ${activeArrows}  |  Last Action: ${this.lastAction}`,
-      cx,
-      cy + 46
+      `Ptr(${Math.round(p.x)},${Math.round(p.y)})  Drag:${p.dragging ? "ON" : "OFF"}  R-Click:${p.rightDown ? "ON" : "OFF"}  Arrows:${activeArrows}  Action:${this.lastAction}`,
+      w / 2,
+      h - 46
     );
 
-    // Footer hint
-    ctx.font = "400 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.font = "400 12px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.78)";
-    ctx.fillText("Arrows / Drag / Right-Click / Backspace  •  P: Pause  •  R: Reset", cx, h - 42);
+    ctx.fillText("16×9 Terrace Garden  •  P: Pause  •  R: Reset", w / 2, h - 28);
+  }
+
+  drawTerraceGardenGrid() {
+    const ctx = this.ctx;
+    const g = CONFIG.GRID;
+    const c = CONFIG.COLORS;
+    const gridW = g.COLS * g.CELL_SIZE;
+    const gridH = g.ROWS * g.CELL_SIZE;
+
+    // Outer terrace frame shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillRect(g.OFFSET_X - 4, g.OFFSET_Y - 2, gridW + 8, gridH + 10);
+
+    // Draw 16x9 terrace tiles
+    for (let row = 0; row < g.ROWS; row++) {
+      for (let col = 0; col < g.COLS; col++) {
+        const x = g.OFFSET_X + col * g.CELL_SIZE;
+        const y = g.OFFSET_Y + row * g.CELL_SIZE;
+        const s = g.CELL_SIZE;
+
+        // Alternating jade/moss terrace stone tone with subtle tier shading
+        const tierShade = ((row + col) % 2 === 0) ? c.terraceA : c.terraceB;
+        ctx.fillStyle = tierShade;
+        ctx.fillRect(x, y, s, s);
+
+        // Subtle stepped inner terrace highlight (top-left bevel)
+        ctx.fillStyle = c.terraceBevel;
+        ctx.fillRect(x + 2, y + 2, s - 4, 4);
+        ctx.fillRect(x + 2, y + 2, 4, s - 4);
+
+        // Subtle terrace tile border
+        ctx.strokeStyle = c.terraceBorder;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
+      }
+    }
+
+    // Crisp outer terrace border
+    ctx.strokeStyle = c.jadeMid;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(g.OFFSET_X, g.OFFSET_Y, gridW, gridH);
+
+    // Hover highlight for nearest planimeter node
+    const p = this.input.pointer;
+    const hoverCol = Math.round((p.x - g.OFFSET_X) / g.CELL_SIZE);
+    const hoverRow = Math.round((p.y - g.OFFSET_Y) / g.CELL_SIZE);
+    const hasHover =
+      hoverCol >= 0 &&
+      hoverCol <= g.COLS &&
+      hoverRow >= 0 &&
+      hoverRow <= g.ROWS &&
+      p.x >= g.OFFSET_X - g.CELL_SIZE * 0.4 &&
+      p.x <= g.OFFSET_X + gridW + g.CELL_SIZE * 0.4 &&
+      p.y >= g.OFFSET_Y - g.CELL_SIZE * 0.4 &&
+      p.y <= g.OFFSET_Y + gridH + g.CELL_SIZE * 0.4;
+
+    // Draw jade planimeter nodes at every grid intersection
+    const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 2.4);
+    for (let row = 0; row <= g.ROWS; row++) {
+      for (let col = 0; col <= g.COLS; col++) {
+        const nx = g.OFFSET_X + col * g.CELL_SIZE;
+        const ny = g.OFFSET_Y + row * g.CELL_SIZE;
+        const isHovered = hasHover && col === hoverCol && row === hoverRow;
+
+        // Soft outer halo on hovered node
+        if (isHovered) {
+          ctx.beginPath();
+          ctx.arc(nx, ny, 9 + pulse * 2, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(155, 232, 205, 0.22)";
+          ctx.fill();
+        }
+
+        // Outer jade ring
+        ctx.beginPath();
+        ctx.arc(nx, ny, isHovered ? 5.5 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = isHovered ? c.nodeInner : c.nodeOuter;
+        ctx.fill();
+
+        // Subtle dark outline for crisp contrast
+        ctx.strokeStyle = "#0b1a16";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Gold pinpoint center
+        ctx.beginPath();
+        ctx.arc(nx, ny, isHovered ? 2 : 1.4, 0, Math.PI * 2);
+        ctx.fillStyle = c.nodePin;
+        ctx.fill();
+      }
+    }
   }
 
   renderOverlay(heading, subtext, headingColor) {

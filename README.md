@@ -3,11 +3,10 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 3: Input Handling**
-  - Mouse drag tracking (left button), right-click tracking (context menu disabled on canvas)
-  - Keyboard tracking for Arrow keys, `Enter`, `Backspace`, `P` (pause/resume), and `R` (reset)
-  - Automatic full input reset on window `blur`
-  - Preserves Phase 1 title screen and Phase 2 `0.033s` delta-time loop & states (`MENU`, `PLAYER`, `PAUSED`, `WIN`, `LOSE`)
+- **Phase 4: 16×9 Terrace Garden Grid**
+  - Renders a centered `16×9` terrace garden grid (`52px` tiles) with beveled jade/moss stonework
+  - Draws jade planimeter nodes with gold pinpoint centers at every grid intersection (`17×10` nodes) and a subtle hover highlight
+  - Preserves Phase 1 title screen, Phase 2 `0.033s` delta-time loop & states, and Phase 3 input handling
 
 ## Project Structure
 ```
