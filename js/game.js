@@ -278,11 +278,19 @@ class Game {
     this.drawBackdrop();
 
     // Top HUD bar
+    const areaCells = this.trace.getAreaCells();
+    const areaText = areaCells.toFixed(areaCells % 1 === 0 ? 0 : 1);
+    const loopLabel = this.trace.closed ? "CLOSED" : "OPEN";
+
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.font = "600 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-    ctx.fillStyle = c.jadeLight;
-    ctx.fillText(`STATUS: ${this.state}`, 36, 44);
+    ctx.fillStyle = this.trace.closed ? c.goldAccent : c.jadeLight;
+    ctx.fillText(
+      `Area: ${areaText} cells (${loopLabel})`,
+      36,
+      44
+    );
 
     ctx.textAlign = "center";
     ctx.fillStyle = c.textPrimary;

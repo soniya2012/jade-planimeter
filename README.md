@@ -3,12 +3,11 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 5: Adjacent Grid Tracing & Boundary Wheel Cursor**
-  - Trace orthogonally from grid point to adjacent grid point using mouse drag/click or Arrow keys
-  - Rotating 2D boundary wheel cursor snapped to grid nodes
-  - Prevents self-crossing; allows closing the loop back to the start node (4+ nodes)
-  - Supports Undo via `Backspace`, right-click, or stepping back onto the previous node
-  - Preserves Phases 1–4 (`MENU`/`PLAYER`/`PAUSED`/`WIN`/`LOSE`, `0.033s` dt cap, input handling, `16×9` terrace garden grid)
+- **Phase 6: Closed Loop Detection & Shoelace Area Readout**
+  - Detects closed loops (`trace.closed`) and computes area in grid cells using the shoelace formula (`getSignedShoelaceArea` / `getAreaCells`)
+  - Shows a live area readout in the top HUD bar (`Area: X cells (OPEN/CLOSED)`)
+  - Displays a centered area badge inside closed loops
+  - Preserves Phases 1–5 (title screen, `0.033s` dt cap, states, input handling, `16×9` terrace garden grid, adjacent tracing & boundary wheel cursor with undo)
 
 ## Project Structure
 ```

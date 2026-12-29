@@ -67,6 +67,39 @@ class PlanimeterTrace {
     return false;
   }
 
+  getSignedShoelaceArea() {
+    const n = this.path.length;
+    if (n < 3) {
+      return 0;
+    }
+    const count = this.closed ? n - 1 : n;
+    let sum = 0;
+    for (let i = 0; i < count; i++) {
+      const a = this.path[i];
+      const b = this.path[(i + 1) % count];
+      sum += a.col * b.row - b.col * a.row;
+    }
+    return sum * 0.5;
+  }
+
+  getAreaCells() {
+    return Math.abs(this.getSignedShoelaceArea());
+  }
+
+  getCentroid() {
+    const count = this.closed ? this.path.length - 1 : this.path.length;
+    if (count <= 0) {
+      return { col: 0, row: 0 };
+    }
+    let sumCol = 0;
+    let sumRow = 0;
+    for (let i = 0; i < count; i++) {
+      sumCol += this.path[i].col;
+      sumRow += this.path[i].row;
+    }
+    return { col: sumCol / count, row: sumRow / count };
+  }
+
   tryAddPoint(col, row) {
     if (!this.inBounds(col, row)) {
       return "blocked";
@@ -142,6 +175,23 @@ class PlanimeterTrace {
       ctx.closePath();
       ctx.fillStyle = "rgba(57, 181, 141, 0.22)";
       ctx.fill();
+
+      // In-loop shoelace area badge
+      const area = this.getAreaCells();
+      const center = this.getCentroid();
+      const bx = g.OFFSET_X + center.col * g.CELL_SIZE;
+      const by = g.OFFSET_Y + center.row * g.CELL_SIZE;
+
+      ctx.font = "700 18px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(8, 18, 16, 0.72)";
+      ctx.fillRect(bx - 58, by - 16, 116, 32);
+      ctx.strokeStyle = c.goldAccent;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(bx - 58, by - 16, 116, 32);
+      ctx.fillStyle = c.jadeLight;
+      ctx.fillText(`${area.toFixed(area % 1 === 0 ? 0 : 1)} cells`, bx, by + 1);
       ctx.restore();
     }
 
