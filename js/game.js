@@ -413,6 +413,9 @@ class Game {
     // Draw 16x9 terrace garden grid with jade planimeter nodes (Phase 4)
     this.drawTerraceGardenGrid();
 
+    // Draw blocked tiles for levels that have them (Phase 15)
+    this.drawBlockedTiles(level);
+
     // Draw required nodes for current level (Phase 7)
     this.drawRequiredNodes(level);
 
@@ -550,6 +553,38 @@ class Game {
     );
     ctx.stroke();
     ctx.restore();
+  }
+
+  drawBlockedTiles(level) {
+    if (!level || !Array.isArray(level.blockedTiles) || level.blockedTiles.length === 0) {
+      return;
+    }
+    const ctx = this.ctx;
+    const g = CONFIG.GRID;
+    const s = g.CELL_SIZE;
+
+    level.blockedTiles.forEach((tile) => {
+      const x = g.OFFSET_X + tile.col * s;
+      const y = g.OFFSET_Y + tile.row * s;
+
+      ctx.save();
+      ctx.fillStyle = "#2b2f2e";
+      ctx.fillRect(x + 2, y + 2, s - 4, s - 4);
+
+      ctx.strokeStyle = "rgba(217, 194, 122, 0.22)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x + 6, y + s - 6);
+      ctx.lineTo(x + s - 6, y + 6);
+      ctx.moveTo(x + 6, y + 6);
+      ctx.lineTo(x + s - 6, y + s - 6);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#6c7572";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 2.5, y + 2.5, s - 5, s - 5);
+      ctx.restore();
+    });
   }
 
   drawRequiredNodes(level) {

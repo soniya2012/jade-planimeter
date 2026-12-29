@@ -75,16 +75,25 @@ const LEVELS = [
     name: "Terrace Parcel",
     targetArea: 24,
     spotlightDefault: true,
-    hint: "Hint: Enclose all 4 gold nodes in a 24-cell loop while avoiding the stones.",
+    hint: "Hint: Avoid blocked tiles & 3 warning stones — trace 24 cells around all 4 gold nodes!",
     requiredNodes: [
       { col: 5, row: 3 },
       { col: 7, row: 3 },
       { col: 7, row: 5 },
       { col: 9, row: 4 }
     ],
+    blockedTiles: [
+      { col: 1, row: 2 },
+      { col: 2, row: 2 },
+      { col: 11, row: 2 },
+      { col: 12, row: 2 },
+      { col: 11, row: 6 },
+      { col: 12, row: 6 }
+    ],
     counterweights: [
-      { col: 7, row: 1.0, dirCol: 1, dirRow: 0, range: 2.6, speed: 1.9, radius: 14 },
-      { col: 13, row: 4.5, dirCol: 0, dirRow: 1, range: 2.6, speed: 1.9, radius: 14 }
+      { col: 7.0, row: 1.0, dirCol: 1, dirRow: 0, range: 2.5, speed: 1.5, radius: 14, warnsBeforeCrack: true },
+      { col: 13.5, row: 4.5, dirCol: 0, dirRow: 1, range: 2.5, speed: 1.6, radius: 14, warnsBeforeCrack: true },
+      { col: 1.5, row: 5.5, dirCol: 0, dirRow: 1, range: 2.0, speed: 1.4, radius: 14, warnsBeforeCrack: true }
     ],
     // Valid closed rectangle: 6 x 4 = 24 cells, strictly encloses (5,3), (7,3), (7,5), (9,4)
     solution: [
