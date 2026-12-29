@@ -494,7 +494,11 @@ class Game {
     const cx = g.OFFSET_X + gridW / 2;
     const cy = g.OFFSET_Y + gridH / 2;
     const radius = Math.hypot(gridW, gridH) * 0.65;
-    const halfSpread = 0.42;
+    const currentLevel = LEVELS[this.currentLevelIndex] || LEVELS[0];
+    const halfSpread =
+      typeof currentLevel.spotlightSpread === "number"
+        ? currentLevel.spotlightSpread
+        : 0.42;
 
     const lctx = this.lightCtx;
     lctx.clearRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);

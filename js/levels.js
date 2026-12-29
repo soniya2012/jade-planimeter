@@ -107,21 +107,25 @@ const LEVELS = [
   {
     id: 5,
     name: "Grand Enclosure",
-    targetArea: 30,
+    targetArea: 20,
+    targetAreas: [20, 24, 30],
+    timeLimit: 150,
     spotlightDefault: true,
-    hint: "Hint: Final level — trace a 30-cell enclosure around all 4 gold nodes!",
+    spotlightSpread: 0.22,
+    hint: "Hint: Narrow spotlight, 3 targets (20 → 24 → 30 cells), 5 nodes, 150s!",
     requiredNodes: [
       { col: 5, row: 3 },
+      { col: 7, row: 3 },
       { col: 7, row: 4 },
       { col: 8, row: 5 },
-      { col: 9, row: 6 }
+      { col: 6, row: 5 }
     ],
     counterweights: [
-      { col: 2.0, row: 4.5, dirCol: 0, dirRow: 1, range: 2.8, speed: 2.0, radius: 14 },
-      { col: 7.0, row: 1.0, dirCol: 1, dirRow: 0, range: 2.8, speed: 2.0, radius: 14 },
-      { col: 13.5, row: 5.0, dirCol: 0, dirRow: 1, range: 2.6, speed: 2.1, radius: 14 }
+      { col: 2.0, row: 4.5, dirCol: 0, dirRow: 1, range: 2.8, speed: 1.8, radius: 14, warnsBeforeCrack: true },
+      { col: 7.0, row: 1.0, dirCol: 1, dirRow: 0, range: 2.8, speed: 1.9, radius: 14, warnsBeforeCrack: true },
+      { col: 13.5, row: 4.5, dirCol: 0, dirRow: 1, range: 2.6, speed: 2.0, radius: 14, warnsBeforeCrack: true }
     ],
-    // Valid closed rectangle: 6 x 5 = 30 cells, strictly encloses (5,3), (7,4), (8,5), (9,6)
+    // Valid closed rectangle for final target: 6 x 5 = 30 cells, strictly encloses all 5 nodes
     solution: [
       { col: 4, row: 2 },
       { col: 10, row: 2 },

@@ -2,7 +2,7 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 15 — Level 4 Blocked Tiles & 3 Warning Stones",
+  PHASE_LABEL: "Phase 16 — Level 5 Narrow Spotlight & 3 Targets (150s)",
   WIDTH: 960,
   HEIGHT: 600,
   DT_CAP: 0.033,
