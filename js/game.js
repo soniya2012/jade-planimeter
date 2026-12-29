@@ -31,7 +31,7 @@ class Game {
     const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
     this.trace.reset();
     this.timeLeft = CONFIG.LEVEL_TIME;
-    this.spotlightEnabled = true;
+    this.spotlightEnabled = level.spotlightDefault !== false;
     this.spotlightAngle = 0;
     this.counterweights = Array.isArray(level.counterweights)
       ? level.counterweights.map((def) => new Entities.StoneCounterweight(def))
@@ -65,6 +65,9 @@ class Game {
         this.playTime = 0;
         if (this.state === S.MENU || this.state === S.LOSE) {
           this.score = 0;
+        }
+        if (this.state === S.WIN) {
+          this.currentLevelIndex = (this.currentLevelIndex + 1) % LEVELS.length;
         }
         this.attempts = CONFIG.MAX_ATTEMPTS;
         this.loadLevel(this.currentLevelIndex);
@@ -433,13 +436,19 @@ class Game {
     ].filter(Boolean).join(" ") || "none";
 
     ctx.textAlign = "center";
-    ctx.font = "400 12px Consolas, 'Courier New', monospace";
-    ctx.fillStyle = "rgba(155, 232, 205, 0.85)";
-    ctx.fillText(
-      `Ptr(${Math.round(p.x)},${Math.round(p.y)})  Drag:${p.dragging ? "ON" : "OFF"}  R-Click:${p.rightDown ? "ON" : "OFF"}  Arrows:${activeArrows}  Action:${this.lastAction}`,
-      w / 2,
-      h - 46
-    );
+    if (level.hint) {
+      ctx.font = "600 12px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.fillStyle = c.goldAccent;
+      ctx.fillText(level.hint, w / 2, h - 48);
+    } else {
+      ctx.font = "400 12px Consolas, 'Courier New', monospace";
+      ctx.fillStyle = "rgba(155, 232, 205, 0.85)";
+      ctx.fillText(
+        `Ptr(${Math.round(p.x)},${Math.round(p.y)})  Drag:${p.dragging ? "ON" : "OFF"}  R-Click:${p.rightDown ? "ON" : "OFF"}  Arrows:${activeArrows}  Action:${this.lastAction}`,
+        w / 2,
+        h - 46
+      );
+    }
 
     ctx.font = "400 12px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.78)";

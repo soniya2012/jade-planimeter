@@ -1,74 +1,123 @@
-// Jade Planimeter - Level Definitions (5 Levels with Target Area, Required Nodes & Counterweights)
+// Jade Planimeter - Level Definitions (5 Levels with Valid Solutions & Hints)
+// Level 1: 2 required nodes, no stones, full light, clear hints.
 const LEVELS = [
   {
     id: 1,
     name: "Survey Courtyard",
     targetArea: 12,
+    spotlightDefault: false,
+    hint: "Hint: Drag or use Arrows to trace a 4×3 rectangle around both gold nodes, close it, then press ENTER.",
     requiredNodes: [
       { col: 7, row: 4 },
       { col: 9, row: 5 }
     ],
-    counterweights: [
-      { col: 4, row: 4.5, dirCol: 0, dirRow: 1, range: 2.2, speed: 1.4, radius: 14 }
+    counterweights: [],
+    // Valid closed rectangle: 4 x 3 = 12 cells, strictly encloses (7,4) and (9,5)
+    solution: [
+      { col: 6, row: 3 },
+      { col: 10, row: 3 },
+      { col: 10, row: 6 },
+      { col: 6, row: 6 },
+      { col: 6, row: 3 }
     ]
   },
   {
     id: 2,
     name: "Jade Basin",
     targetArea: 16,
+    spotlightDefault: true,
+    hint: "Hint: Watch the patrolling stones and press L to toggle the spotlight.",
     requiredNodes: [
       { col: 6, row: 3 },
-      { col: 8, row: 4 },
-      { col: 10, row: 5 }
+      { col: 7, row: 4 },
+      { col: 8, row: 5 }
     ],
     counterweights: [
-      { col: 4, row: 2.5, dirCol: 1, dirRow: 0, range: 2.0, speed: 1.6, radius: 14 },
-      { col: 12, row: 6.0, dirCol: 0, dirRow: 1, range: 2.0, speed: 1.5, radius: 14 }
+      { col: 3, row: 2.5, dirCol: 1, dirRow: 0, range: 1.5, speed: 1.5, radius: 14 },
+      { col: 12, row: 5.5, dirCol: 0, dirRow: 1, range: 2.0, speed: 1.5, radius: 14 }
+    ],
+    // Valid closed rectangle: 4 x 4 = 16 cells, strictly encloses (6,3), (7,4), (8,5)
+    solution: [
+      { col: 5, row: 2 },
+      { col: 9, row: 2 },
+      { col: 9, row: 6 },
+      { col: 5, row: 6 },
+      { col: 5, row: 2 }
     ]
   },
   {
     id: 3,
     name: "Canal Bend",
     targetArea: 20,
+    spotlightDefault: true,
+    hint: "Hint: Target area is 20 cells. Use Backspace or Right-Click to undo a step.",
     requiredNodes: [
       { col: 5, row: 3 },
-      { col: 7, row: 6 },
-      { col: 10, row: 4 }
+      { col: 7, row: 4 },
+      { col: 8, row: 5 }
     ],
     counterweights: [
-      { col: 3, row: 5.0, dirCol: 0, dirRow: 1, range: 2.5, speed: 1.8, radius: 14 },
-      { col: 11.5, row: 2.5, dirCol: 1, dirRow: 0, range: 2.2, speed: 1.7, radius: 14 }
+      { col: 2.5, row: 5.0, dirCol: 0, dirRow: 1, range: 2.4, speed: 1.7, radius: 14 },
+      { col: 12, row: 2.5, dirCol: 1, dirRow: 0, range: 2.0, speed: 1.7, radius: 14 }
+    ],
+    // Valid closed rectangle: 5 x 4 = 20 cells, strictly encloses (5,3), (7,4), (8,5)
+    solution: [
+      { col: 4, row: 2 },
+      { col: 9, row: 2 },
+      { col: 9, row: 6 },
+      { col: 4, row: 6 },
+      { col: 4, row: 2 }
     ]
   },
   {
     id: 4,
     name: "Terrace Parcel",
     targetArea: 24,
+    spotlightDefault: true,
+    hint: "Hint: Enclose all 4 gold nodes in a 24-cell loop while avoiding the stones.",
     requiredNodes: [
-      { col: 4, row: 3 },
-      { col: 8, row: 3 },
-      { col: 8, row: 6 },
-      { col: 11, row: 5 }
+      { col: 5, row: 3 },
+      { col: 7, row: 3 },
+      { col: 7, row: 5 },
+      { col: 9, row: 4 }
     ],
     counterweights: [
-      { col: 6, row: 1.5, dirCol: 1, dirRow: 0, range: 2.6, speed: 1.9, radius: 14 },
-      { col: 13, row: 4.5, dirCol: 0, dirRow: 1, range: 2.8, speed: 2.0, radius: 14 }
+      { col: 7, row: 1.0, dirCol: 1, dirRow: 0, range: 2.6, speed: 1.9, radius: 14 },
+      { col: 13, row: 4.5, dirCol: 0, dirRow: 1, range: 2.6, speed: 1.9, radius: 14 }
+    ],
+    // Valid closed rectangle: 6 x 4 = 24 cells, strictly encloses (5,3), (7,3), (7,5), (9,4)
+    solution: [
+      { col: 4, row: 2 },
+      { col: 10, row: 2 },
+      { col: 10, row: 6 },
+      { col: 4, row: 6 },
+      { col: 4, row: 2 }
     ]
   },
   {
     id: 5,
     name: "Grand Enclosure",
     targetArea: 30,
+    spotlightDefault: true,
+    hint: "Hint: Final level — trace a 30-cell enclosure around all 4 gold nodes!",
     requiredNodes: [
-      { col: 4, row: 2 },
-      { col: 7, row: 5 },
-      { col: 10, row: 3 },
-      { col: 12, row: 6 }
+      { col: 5, row: 3 },
+      { col: 7, row: 4 },
+      { col: 8, row: 5 },
+      { col: 9, row: 6 }
     ],
     counterweights: [
-      { col: 2.5, row: 4.5, dirCol: 0, dirRow: 1, range: 3.0, speed: 2.1, radius: 14 },
-      { col: 8.5, row: 1.5, dirCol: 1, dirRow: 0, range: 3.0, speed: 2.0, radius: 14 },
-      { col: 14, row: 5.0, dirCol: 0, dirRow: 1, range: 2.6, speed: 2.2, radius: 14 }
+      { col: 2.0, row: 4.5, dirCol: 0, dirRow: 1, range: 2.8, speed: 2.0, radius: 14 },
+      { col: 7.0, row: 1.0, dirCol: 1, dirRow: 0, range: 2.8, speed: 2.0, radius: 14 },
+      { col: 13.5, row: 5.0, dirCol: 0, dirRow: 1, range: 2.6, speed: 2.1, radius: 14 }
+    ],
+    // Valid closed rectangle: 6 x 5 = 30 cells, strictly encloses (5,3), (7,4), (8,5), (9,6)
+    solution: [
+      { col: 4, row: 2 },
+      { col: 10, row: 2 },
+      { col: 10, row: 7 },
+      { col: 4, row: 7 },
+      { col: 4, row: 2 }
     ]
   }
 ];
