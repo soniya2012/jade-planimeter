@@ -100,6 +100,90 @@ class PlanimeterTrace {
     return { col: sumCol / count, row: sumRow / count };
   }
 
+  isPointOnBoundary(col, row) {
+    const n = this.path.length;
+    if (n < 2) return false;
+    const count = this.closed ? n - 1 : n;
+    for (let i = 0; i < count; i++) {
+      const a = this.path[i];
+      const b = this.path[(i + 1) % n];
+      const minC = Math.min(a.col, b.col);
+      const maxC = Math.max(a.col, b.col);
+      const minR = Math.min(a.row, b.row);
+      const maxR = Math.max(a.row, b.row);
+      if (col >= minC && col <= maxC && row >= minR && row <= maxR) {
+        const cross = (b.col - a.col) * (row - a.row) - (b.row - a.row) * (col - a.col);
+        if (cross === 0) return true;
+      }
+    }
+    return false;
+  }
+
+  isPointInside(col, row) {
+    if (!this.closed || this.path.length < 4) {
+      return false;
+    }
+    if (this.isPointOnBoundary(col, row)) {
+      return false;
+    }
+    const n = this.path.length - 1;
+    let inside = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = this.path[i].col;
+      const yi = this.path[i].row;
+      const xj = this.path[j].col;
+      const yj = this.path[j].row;
+
+      const intersect =
+        yi > row !== yj > row &&
+        col < ((xj - xi) * (row - yi)) / (yj - yi) + xi;
+      if (intersect) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  getMissingRequiredNodes(requiredNodes) {
+    if (!Array.isArray(requiredNodes)) {
+      return [];
+    }
+    return requiredNodes.filter((node) => !this.isPointInside(node.col, node.row));
+  }
+
+  validateWin(level) {
+    if (!this.closed) {
+      return {
+        ok: false,
+        reason: "Loop is open — close it back to the start node first."
+      };
+    }
+
+    const area = this.getAreaCells();
+    const target = level.targetArea;
+    const missing = this.getMissingRequiredNodes(level.requiredNodes);
+
+    const issues = [];
+    if (area !== target) {
+      issues.push(`Area is ${area} cells (target: ${target})`);
+    }
+    if (missing.length > 0) {
+      issues.push(`${missing.length} required node${missing.length === 1 ? "" : "s"} outside loop`);
+    }
+
+    if (issues.length > 0) {
+      return {
+        ok: false,
+        reason: issues.join("  •  ")
+      };
+    }
+
+    return {
+      ok: true,
+      reason: "Loop valid! All required nodes enclosed and target area matched."
+    };
+  }
+
   tryAddPoint(col, row) {
     if (!this.inBounds(col, row)) {
       return "blocked";

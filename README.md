@@ -3,11 +3,12 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 6: Closed Loop Detection & Shoelace Area Readout**
-  - Detects closed loops (`trace.closed`) and computes area in grid cells using the shoelace formula (`getSignedShoelaceArea` / `getAreaCells`)
-  - Shows a live area readout in the top HUD bar (`Area: X cells (OPEN/CLOSED)`)
-  - Displays a centered area badge inside closed loops
-  - Preserves Phases 1–5 (title screen, `0.033s` dt cap, states, input handling, `16×9` terrace garden grid, adjacent tracing & boundary wheel cursor with undo)
+- **Phase 7: Win Validation & Required Nodes**
+  - All 5 levels now define `targetArea` and `requiredNodes`
+  - Required nodes render as pulsing gold diamonds on the grid (turning jade when enclosed inside a closed loop)
+  - Pressing `ENTER` in `PLAYER` wins only when the loop is closed, **all required nodes are strictly inside**, and the shoelace area equals `targetArea`
+  - Otherwise shows a clear banner explaining why the win check failed
+  - Preserves Phases 1–6 (title screen, `0.033s` dt cap, states, input handling, `16×9` terrace garden grid, tracing & boundary wheel cursor, undo, live shoelace area readout)
 
 ## Project Structure
 ```

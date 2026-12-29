@@ -2,7 +2,7 @@
 const CONFIG = {
   TITLE: "JADE PLANIMETER",
   SUBTITLE: "Precision 2D Area Tracing",
-  PHASE_LABEL: "Phase 6 — Closed Loop & Shoelace Area",
+  PHASE_LABEL: "Phase 7 — Win Validation & Required Nodes",
   WIDTH: 960,
   HEIGHT: 600,
   DT_CAP: 0.033,

@@ -10,6 +10,8 @@ class Game {
     this.lastDt = 0;
     this.currentLevelIndex = 0;
     this.lastAction = "None";
+    this.feedback = "";
+    this.feedbackTimer = 0;
     this.trace = new Entities.PlanimeterTrace();
   }
 
@@ -29,8 +31,23 @@ class Game {
       if (this.state === S.MENU || this.state === S.WIN || this.state === S.LOSE) {
         this.playTime = 0;
         this.trace.reset();
+        this.feedback = "";
+        this.feedbackTimer = 0;
         this.lastAction = "Start";
         this.setState(S.PLAYER);
+      } else if (this.state === S.PLAYER) {
+        const level = LEVELS[this.currentLevelIndex] || LEVELS[0];
+        const result = this.trace.validateWin(level);
+        if (result.ok) {
+          this.feedback = "";
+          this.feedbackTimer = 0;
+          this.lastAction = "WIN!";
+          this.setState(S.WIN);
+        } else {
+          this.feedback = result.reason;
+          this.feedbackTimer = 4.0;
+          this.lastAction = "Cannot win yet";
+        }
       }
     }
 
@@ -66,6 +83,12 @@ class Game {
     }
     if (this.state === S.PLAYER) {
       this.playTime += dt;
+      if (this.feedbackTimer > 0) {
+        this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+        if (this.feedbackTimer === 0) {
+          this.feedback = "";
+        }
+      }
     }
 
     this.input.endFrame();
@@ -287,7 +310,7 @@ class Game {
     ctx.font = "600 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = this.trace.closed ? c.goldAccent : c.jadeLight;
     ctx.fillText(
-      `Area: ${areaText} cells (${loopLabel})`,
+      `Area: ${areaText} / ${level.targetArea} cells (${loopLabel})`,
       36,
       44
     );
@@ -315,8 +338,31 @@ class Game {
     // Draw 16x9 terrace garden grid with jade planimeter nodes (Phase 4)
     this.drawTerraceGardenGrid();
 
+    // Draw required nodes for current level (Phase 7)
+    this.drawRequiredNodes(level);
+
     // Draw active trace and boundary wheel cursor (Phase 5)
     this.trace.draw(ctx, this.elapsed);
+
+    // Validation feedback banner when Enter fails win check (Phase 7)
+    if (this.feedback) {
+      ctx.save();
+      const boxW = Math.min(760, w - 80);
+      const boxH = 38;
+      const bx = (w - boxW) / 2;
+      const by = 78;
+      ctx.fillStyle = "rgba(38, 18, 18, 0.9)";
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeStyle = "#e88b8b";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, by, boxW, boxH);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "600 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+      ctx.fillStyle = "#ffd6d6";
+      ctx.fillText(this.feedback, w / 2, by + boxH / 2 + 1);
+      ctx.restore();
+    }
 
     // Footer hint with compact live input readout (preserving Phase 3)
     const p = this.input.pointer;
@@ -340,10 +386,54 @@ class Game {
     ctx.font = "400 12px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.78)";
     ctx.fillText(
-      `Nodes: ${this.trace.path.length}${this.trace.closed ? " (Closed)" : ""}  •  Drag/Arrows: Trace  •  Backspace/R-Click: Undo  •  P: Pause  •  R: Reset`,
+      `Nodes: ${this.trace.path.length}${this.trace.closed ? " (Closed)" : ""}  •  ENTER: Check Win  •  Drag/Arrows: Trace  •  Backspace/R-Click: Undo  •  P: Pause  •  R: Reset`,
       w / 2,
       h - 28
     );
+  }
+
+  drawRequiredNodes(level) {
+    if (!level || !Array.isArray(level.requiredNodes)) {
+      return;
+    }
+    const ctx = this.ctx;
+    const g = CONFIG.GRID;
+    const c = CONFIG.COLORS;
+    const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 3.5);
+
+    level.requiredNodes.forEach((node) => {
+      const nx = g.OFFSET_X + node.col * g.CELL_SIZE;
+      const ny = g.OFFSET_Y + node.row * g.CELL_SIZE;
+      const inside = this.trace.isPointInside(node.col, node.row);
+
+      ctx.save();
+      ctx.translate(nx, ny);
+
+      // Outer pulsing ring
+      ctx.beginPath();
+      ctx.arc(0, 0, 12 + pulse * 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = inside
+        ? "rgba(155, 232, 205, 0.75)"
+        : "rgba(217, 194, 122, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Diamond marker
+      const r = 8;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.fillStyle = inside ? c.jadeLight : c.goldAccent;
+      ctx.fill();
+      ctx.strokeStyle = "#0b1a16";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.restore();
+    });
   }
 
   getNearestGridNode(x, y) {
