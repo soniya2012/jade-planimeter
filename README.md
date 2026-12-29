@@ -3,10 +3,11 @@
 A 2D plain-JavaScript HTML5 Canvas game built incrementally one phase at a time.
 
 ## Current Phase
-- **Phase 1: Title Screen Only**
-  - `960x600` 2D canvas
-  - Clean jade drafting-grid title screen with emblem, title, subtitle, and phase indicator
-  - Modular JS architecture prepared for 5 levels in future phases
+- **Phase 2: Delta-Time Loop & Game States**
+  - Fixed delta-time cap of `0.033s` in `js/main.js` (`CONFIG.DT_CAP`)
+  - States: `MENU`, `PLAYER`, `PAUSED`, `WIN`, `LOSE` (`CONFIG.STATES`)
+  - Controls: `ENTER` starts from `MENU` (or restarts from `WIN` / `LOSE`); `P` toggles `PLAYER` ↔ `PAUSED`
+  - Preserves the Phase 1 `960x600` jade drafting-grid title screen in `MENU`
 
 ## Project Structure
 ```

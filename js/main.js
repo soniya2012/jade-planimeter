@@ -1,4 +1,4 @@
-// Jade Planimeter - Entry Point
+// Jade Planimeter - Entry Point (Phase 2: Delta-Time Loop capped at 0.033s)
 (function () {
   "use strict";
 
@@ -15,7 +15,8 @@
     let lastTime = performance.now();
 
     function loop(now) {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      const rawDt = Math.max(0, (now - lastTime) / 1000);
+      const dt = Math.min(rawDt, CONFIG.DT_CAP);
       lastTime = now;
 
       game.update(dt);

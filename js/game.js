@@ -1,24 +1,83 @@
-// Jade Planimeter - Game Controller (Phase 1: Title Screen Only)
+// Jade Planimeter - Game Controller (Phase 2: Delta-Time Loop & States)
 class Game {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.input = new InputHandler(canvas);
-    this.state = "title";
+    this.state = CONFIG.STATES.MENU;
     this.elapsed = 0;
+    this.playTime = 0;
+    this.lastDt = 0;
+    this.currentLevelIndex = 0;
   }
 
-  update(dt) {
-    this.elapsed += dt;
-  }
-
-  render() {
-    if (this.state === "title") {
-      this.renderTitleScreen();
+  setState(nextState) {
+    const valid = Object.values(CONFIG.STATES);
+    if (valid.includes(nextState)) {
+      this.state = nextState;
     }
   }
 
-  renderTitleScreen() {
+  update(dt) {
+    const S = CONFIG.STATES;
+    this.lastDt = dt;
+
+    // Handle state transitions
+    if (this.input.wasPressed("Enter")) {
+      if (this.state === S.MENU || this.state === S.WIN || this.state === S.LOSE) {
+        this.playTime = 0;
+        this.setState(S.PLAYER);
+      }
+    }
+
+    if (this.input.wasPressed("KeyP")) {
+      if (this.state === S.PLAYER) {
+        this.setState(S.PAUSED);
+      } else if (this.state === S.PAUSED) {
+        this.setState(S.PLAYER);
+      }
+    }
+
+    // Update timers only when not paused
+    if (this.state !== S.PAUSED) {
+      this.elapsed += dt;
+    }
+    if (this.state === S.PLAYER) {
+      this.playTime += dt;
+    }
+
+    this.input.endFrame();
+  }
+
+  render() {
+    const S = CONFIG.STATES;
+
+    switch (this.state) {
+      case S.MENU:
+        this.renderMenuScreen();
+        break;
+      case S.PLAYER:
+        this.renderPlayerScreen();
+        break;
+      case S.PAUSED:
+        this.renderPlayerScreen();
+        this.renderOverlay("PAUSED", "Press P to Resume", CONFIG.COLORS.goldAccent);
+        break;
+      case S.WIN:
+        this.renderPlayerScreen();
+        this.renderOverlay("WIN", "Press ENTER to Play Again", CONFIG.COLORS.jadeLight);
+        break;
+      case S.LOSE:
+        this.renderPlayerScreen();
+        this.renderOverlay("LOSE", "Press ENTER to Retry", "#e88b8b");
+        break;
+      default:
+        this.renderMenuScreen();
+        break;
+    }
+  }
+
+  drawBackdrop() {
     const ctx = this.ctx;
     const w = CONFIG.WIDTH;
     const h = CONFIG.HEIGHT;
@@ -70,23 +129,31 @@ class Game {
     ctx.strokeStyle = c.jadeMid;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    // Top-left
     ctx.moveTo(20, 20 + tick);
     ctx.lineTo(20, 20);
     ctx.lineTo(20 + tick, 20);
-    // Top-right
+
     ctx.moveTo(w - 20 - tick, 20);
     ctx.lineTo(w - 20, 20);
     ctx.lineTo(w - 20, 20 + tick);
-    // Bottom-left
+
     ctx.moveTo(20, h - 20 - tick);
     ctx.lineTo(20, h - 20);
     ctx.lineTo(20 + tick, h - 20);
-    // Bottom-right
+
     ctx.moveTo(w - 20 - tick, h - 20);
     ctx.lineTo(w - 20, h - 20);
     ctx.lineTo(w - 20, h - 20 - tick);
     ctx.stroke();
+  }
+
+  renderMenuScreen() {
+    const ctx = this.ctx;
+    const w = CONFIG.WIDTH;
+    const h = CONFIG.HEIGHT;
+    const c = CONFIG.COLORS;
+
+    this.drawBackdrop();
 
     // Decorative 2D planimeter emblem
     const cx = w / 2;
@@ -96,7 +163,6 @@ class Game {
     ctx.save();
     ctx.translate(cx, cy);
 
-    // Outer brass/jade ring
     ctx.beginPath();
     ctx.arc(0, 0, 56, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(57, 181, 141, 0.35)";
@@ -109,7 +175,6 @@ class Game {
     ctx.lineWidth = 1.25;
     ctx.stroke();
 
-    // Stylized articulated planimeter arm
     const p1x = -26;
     const p1y = 18;
     const elbowX = 4 + Math.cos(angle) * 6;
@@ -126,7 +191,6 @@ class Game {
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
 
-    // Pivot dots
     ctx.fillStyle = c.goldAccent;
     [
       [p1x, p1y, 5],
@@ -140,7 +204,7 @@ class Game {
 
     ctx.restore();
 
-    // Main Title
+    // Main Title (preserved from Phase 1)
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -156,7 +220,7 @@ class Game {
     ctx.fillStyle = c.textMuted;
     ctx.fillText(CONFIG.SUBTITLE, cx, h / 2 + 64);
 
-    // Subtle divider
+    // Divider
     ctx.strokeStyle = "rgba(217, 194, 122, 0.45)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -164,21 +228,96 @@ class Game {
     ctx.lineTo(cx + 110, h / 2 + 94);
     ctx.stroke();
 
-    // Phase badge
-    const pulse = 0.72 + Math.sin(this.elapsed * 2.2) * 0.28;
+    // Pulsing start prompt
+    const pulse = 0.7 + Math.sin(this.elapsed * 2.8) * 0.3;
     ctx.globalAlpha = pulse;
-    ctx.font = "600 15px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.font = "600 18px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = c.jadeLight;
-    ctx.fillText(CONFIG.PHASE_LABEL, cx, h / 2 + 126);
+    ctx.fillText("Press ENTER to Start", cx, h / 2 + 128);
     ctx.globalAlpha = 1;
 
     // Footer metadata
     ctx.font = "400 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
     ctx.fillStyle = "rgba(140, 188, 174, 0.72)";
     ctx.fillText(
-      `960×600 Canvas  •  2D Plain JS  •  ${LEVELS.length} Levels Planned`,
+      `STATUS: ${this.state}  •  DT Cap: ${CONFIG.DT_CAP}s  •  ${LEVELS.length} Levels Planned`,
       cx,
       h - 42
     );
+  }
+
+  renderPlayerScreen() {
+    const ctx = this.ctx;
+    const w = CONFIG.WIDTH;
+    const h = CONFIG.HEIGHT;
+    const c = CONFIG.COLORS;
+    const level = LEVELS[this.currentLevelIndex] || { id: 1, name: "Level 1" };
+
+    this.drawBackdrop();
+
+    // Top HUD bar
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = "600 14px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = c.jadeLight;
+    ctx.fillText(`STATUS: ${this.state}`, 36, 44);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = c.textPrimary;
+    ctx.fillText(`Level ${level.id} / ${CONFIG.TOTAL_LEVELS} — ${level.name}`, w / 2, 44);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = c.textMuted;
+    ctx.fillText(
+      `Time: ${this.playTime.toFixed(1)}s  |  dt: ${(this.lastDt * 1000).toFixed(1)}ms`,
+      w - 36,
+      44
+    );
+
+    // Subtle divider under HUD
+    ctx.strokeStyle = "rgba(155, 232, 205, 0.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(28, 66);
+    ctx.lineTo(w - 28, 66);
+    ctx.stroke();
+
+    // Placeholder center panel for current phase
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.textAlign = "center";
+    ctx.font = "600 24px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = c.textPrimary;
+    ctx.fillText("PLAYER STATE ACTIVE", cx, cy - 12);
+
+    ctx.font = "400 15px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = c.textMuted;
+    ctx.fillText(CONFIG.PHASE_LABEL, cx, cy + 20);
+
+    // Footer hint
+    ctx.font = "400 13px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = "rgba(140, 188, 174, 0.78)";
+    ctx.fillText("Press P to Pause / Resume", cx, h - 42);
+  }
+
+  renderOverlay(heading, subtext, headingColor) {
+    const ctx = this.ctx;
+    const w = CONFIG.WIDTH;
+    const h = CONFIG.HEIGHT;
+    const c = CONFIG.COLORS;
+
+    ctx.fillStyle = c.overlayBg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.font = "700 48px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = headingColor;
+    ctx.fillText(heading, w / 2, h / 2 - 18);
+
+    ctx.font = "400 18px 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+    ctx.fillStyle = c.textPrimary;
+    ctx.fillText(subtext, w / 2, h / 2 + 28);
   }
 }
